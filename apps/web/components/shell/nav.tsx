@@ -18,6 +18,7 @@ import {
   Settings,
   Stethoscope,
   Tags,
+  Trash2,
   Upload,
   Users,
   Webhook,
@@ -57,6 +58,7 @@ const ICONS = {
   heart: Heart,
   history: History,
   drive: HardDrive,
+  trash: Trash2,
   cloud: Cloud,
   health: Stethoscope,
   printer: Printer,
@@ -98,6 +100,12 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: 'Manage',
     items: [
       { href: '/admin/libraries', label: 'Libraries', icon: 'drive', requires: 'library:manage' },
+      {
+        href: '/admin/recycle-bin',
+        label: 'Recycle bin',
+        icon: 'trash',
+        requires: 'library:manage',
+      },
       { href: '/admin/storage', label: 'Storage', icon: 'cloud', requires: 'library:manage' },
       { href: '/admin/printers', label: 'Printers', icon: 'printer', requires: 'printhost:manage' },
       {

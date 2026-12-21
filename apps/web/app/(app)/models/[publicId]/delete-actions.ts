@@ -100,6 +100,7 @@ export async function deleteFiles(publicId: string): Promise<Result> {
       },
     )
 
+    revalidatePath('/admin/recycle-bin')
     if (result.failures.length > 0) {
       // The model is deliberately kept when anything survived, so say so
       // rather than reporting a success that left files behind.

@@ -57,6 +57,7 @@ export async function startSampleInstance(hooks: StartHooks = {}): Promise<Sampl
   const root = '/tmp/printbench-screenshots'
   const env = {
     ...process.env,
+    LIBRARY_DELETE_IDS: '412fe695-899c-46c9-8ebb-6b089b359752',
     TZ: 'UTC',
     DATA_DIR: path.join(root, 'data'),
     // The folder picker starts here, so it opens on the sample library's folders.
@@ -158,7 +159,13 @@ export async function startSampleInstance(hooks: StartHooks = {}): Promise<Sampl
 
     await db
       .insert(schema.libraries)
-      .values({ name: 'Print Library', path: library, writeSidecar: false, createdAt: NOW })
+      .values({
+        id: env.LIBRARY_DELETE_IDS,
+        name: 'Print Library',
+        path: library,
+        writeSidecar: false,
+        createdAt: NOW,
+      })
     await page.goto('/admin/libraries')
     await page.getByRole('button', { name: 'Deep scan', exact: true }).click()
     // Digests come after the scan, and Library health finds duplicates with them.

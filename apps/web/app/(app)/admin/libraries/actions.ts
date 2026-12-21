@@ -435,6 +435,7 @@ export async function restoreFiles(id: string, libraryId: string): Promise<Resul
         'Could not restore all files. Check the original folder, permissions and conflicting filenames. Existing files are never overwritten.',
     }
   }
+  revalidatePath('/admin/recycle-bin')
   revalidatePath('/admin/libraries')
   const result = await triggerScan(libraryId)
   if (!result.ok)

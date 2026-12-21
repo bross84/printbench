@@ -42,7 +42,7 @@ import {
   suggestCameraJob,
 } from '@pb/core/camera-pictures'
 import { ShareButton } from './share-button'
-import { DeleteButton } from './delete-button'
+import { ModelRemovalActions } from './delete-button'
 import { MoveButton } from './move-button'
 import { LikeButton } from './like-button'
 import { CollectionPicker } from './collection-picker'
@@ -322,7 +322,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                 />
               )}
               {can(policyUser, 'model:delete') && !model.is_package && (
-                <DeleteButton
+                <ModelRemovalActions
                   publicId={model.public_id}
                   name={model.name}
                   libraryName={model.library_name}

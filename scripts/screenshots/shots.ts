@@ -157,6 +157,14 @@ export function shots(models: Record<string, string>): Shot[] {
       },
     },
     {
+      file: 'guide/delete-dialog.png',
+      url: model('Heart Keychain'),
+      act: async (page) => {
+        await click(page, 'Delete')
+        await see(page, 'Move to recycle bin')
+      },
+    },
+    {
       file: 'guide/remove-dialog.png',
       url: model('Heart Keychain'),
       act: async (page) => {
@@ -227,7 +235,7 @@ export function shots(models: Record<string, string>): Shot[] {
 
     {
       file: 'admin/recycle-bin.png',
-      url: '/admin/libraries#recycle-bin',
+      url: '/admin/recycle-bin',
       act: async (page) => {
         await see(page, 'Recycle bin')
       },

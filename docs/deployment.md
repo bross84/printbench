@@ -73,12 +73,12 @@ For Docker, also set `LIBRARY_READ_ONLY=false` and run `docker compose up -d`.
 The web process needs permission to delete files in the host directory.
 A writable mount alone leaves deletion disabled for existing collections.
 
-Users with model deletion permission can choose **Remove → Move to recycle bin**
-and type the model name. **Remove from library** keeps files in place.
+Users with model deletion permission can choose **Delete → Move to recycle bin**
+and type the model name. **Remove → Remove from library** hides the model and keeps files in place.
 The list does not enable uploads, moves, API deletion or whole-library deletion.
 Clear the list and recreate the web container to revoke access.
 
-Open **Admin → Libraries → Recycle bin** and choose **Restore files** within
+Open **Manage → Recycle bin** and choose **Restore files** within
 30 days. PrintBench copies the indexed files back to the original library and
 queues a scan. Keep the original folder writable and resolve any conflicting
 filenames before retrying. Tags, collection membership and print history are lost.

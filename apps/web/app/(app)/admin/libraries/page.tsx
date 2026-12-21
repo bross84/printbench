@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { Cloud, FolderPlus, HardDrive, Loader2, Lock, Pencil, Upload } from 'lucide-react'
 import { getSessionUser } from '@pb/auth'
 import {
-  RecycleBin,
   allowsLocalModelDeletion,
   can,
   libraryLocationLabel,
@@ -17,7 +16,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { RestoreFiles } from './restore-files'
 import { ScanButton } from './scan-button'
 import { SchedulePicker } from './schedule-picker'
 import { RemovedModels } from './removed-models'
@@ -44,7 +42,6 @@ export default async function LibrariesPage() {
 
   const db = getDb()
 
-  const recycled = await new RecycleBin().list()
   const removed = await listExclusions(db)
 
   const libraries = await listLibraryOverview(db)
@@ -243,37 +240,13 @@ export default async function LibrariesPage() {
         </div>
       )}
 
-      <section id="recycle-bin" className="mt-8 space-y-3">
-        <h2 className="text-sm font-semibold">Recycle bin</h2>
-        <p className="text-sm text-[var(--color-ink-muted)]">
-          Local model files are kept for 30 days. Restoring files starts a library scan. Tags and
-          print history are not restored.
-        </p>
-        {!recycled.length && <p className="text-sm">The recycle bin is empty.</p>}
-        {recycled.map((entry) => {
-          const library = libraries.find((item) => item.id === entry.libraryId)
-          return (
-            <Card key={entry.id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="min-w-0 break-all">
-                  <strong>{entry.name}</strong>
-                  <p className="text-sm">
-                    {library?.name ?? 'Library unavailable'} · {entry.paths.length} file(s) ·
-                    Expires {DATE.format(entry.expires)}
-                  </p>
-                  <details className="text-xs">
-                    <summary>Original paths</summary>
-                    {entry.paths.map((file) => (
-                      <p key={file}>{file}</p>
-                    ))}
-                  </details>
-                </div>
-                {library && <RestoreFiles id={entry.id} libraryId={library.id} />}
-              </CardContent>
-            </Card>
-          )
-        })}
-      </section>
+      <Link
+        id="recycle-bin"
+        href="/admin/recycle-bin"
+        className="mt-8 inline-block text-sm underline"
+      >
+        Open recycle bin
+      </Link>
       <RemovedModels
         removed={removed.map((entry) => ({
           libraryId: entry.libraryId,
