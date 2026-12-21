@@ -157,15 +157,13 @@ export async function startSampleInstance(hooks: StartHooks = {}): Promise<Sampl
 
     await hooks.beforeLibrary?.(page)
 
-    await db
-      .insert(schema.libraries)
-      .values({
-        id: env.LIBRARY_DELETE_IDS,
-        name: 'Print Library',
-        path: library,
-        writeSidecar: false,
-        createdAt: NOW,
-      })
+    await db.insert(schema.libraries).values({
+      id: env.LIBRARY_DELETE_IDS,
+      name: 'Print Library',
+      path: library,
+      writeSidecar: false,
+      createdAt: NOW,
+    })
     await page.goto('/admin/libraries')
     await page.getByRole('button', { name: 'Deep scan', exact: true }).click()
     // Digests come after the scan, and Library health finds duplicates with them.

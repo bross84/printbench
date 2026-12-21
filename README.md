@@ -17,7 +17,11 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/6xwqYj4Rh"><img src=".github/assets/discord.svg"></a>
+  <a href="https://discord.gg/6xwqYj4Rh"><img src="https://img.shields.io/badge/Join_the_PrintBench_Discord-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join the PrintBench Discord"></a>
+</p>
+
+<p align="center">
+<a href="https://www.producthunt.com/products/printbench?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-printbench" target="_blank" rel="noopener noreferrer"><img alt="PrintBench - Turn your 3D print folders into a searchable library | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1370182&amp;theme=neutral&amp;t=1797623341582"></a>
 </p>
 
 <p align="center">
