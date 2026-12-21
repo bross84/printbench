@@ -7,8 +7,7 @@ import {
   DeleteError,
   PolicyError,
   assertCan,
-  createStorageAdapter,
-  deleteModelFiles,
+  deleteModelFromWeb,
   resolveLibraryLocation,
   removeModel,
   restoreExclusion,
@@ -32,9 +31,6 @@ async function locate(publicId: string) {
 
 /**
  * Forgets a model. Files stay exactly where they are.
- *
- * The safe option, and the only one offered for a library pointed at folders
- * the user already had.
  */
 export async function removeFromLibrary(publicId: string): Promise<Result> {
   try {
@@ -74,9 +70,6 @@ export async function removeFromLibrary(publicId: string): Promise<Result> {
 
 /**
  * Deletes the model's files from disk.
- *
- * Only reaches the storage adapter for a library this application owns; the
- * adapter refuses anything else regardless of what is asked here.
  */
 export async function deleteFiles(publicId: string): Promise<Result> {
   try {
@@ -89,9 +82,9 @@ export async function deleteFiles(publicId: string): Promise<Result> {
     const found = await locate(publicId)
     if (!found) return { ok: false, error: 'That model no longer exists.' }
 
-    const result = await deleteModelFiles(
+    const result = await deleteModelFromWeb(
       getDb(),
-      createStorageAdapter(await resolveLibraryLocation(getDb(), found.library)),
+      await resolveLibraryLocation(getDb(), found.library),
       found.model.id,
     )
 
@@ -122,7 +115,10 @@ export async function deleteFiles(publicId: string): Promise<Result> {
     revalidatePath('/')
     return {
       ok: true,
-      message: `Deleted ${result.filesDeleted} file(s), freeing ${formatBytes(result.bytesFreed)}.`,
+      message:
+        found.library.backend === 'local'
+          ? 'Files moved to the recycle bin for 30 days.'
+          : `Deleted ${result.filesDeleted} file(s), freeing ${formatBytes(result.bytesFreed)}.`,
     }
   } catch (error) {
     return fail(error, 'Could not delete those files.')

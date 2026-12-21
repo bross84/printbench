@@ -13,8 +13,7 @@ import { deleteFiles, removeFromLibrary } from './delete-actions'
  *
  * Two different things share the word "delete", so they are shown as two
  * different buttons with the consequence spelled out on each. The safe one is
- * first and is the only one offered for a library pointed at folders the user
- * already had — this application does not modify what it did not create.
+ * first and is always available.
  *
  * Deleting files asks for the model's name to be typed. That is deliberate
  * friction: it is the one irreversible action in the whole application.
@@ -24,13 +23,14 @@ export function DeleteButton({
   name,
   libraryName,
   fileCount,
+  recyclable,
   canDeleteFiles,
 }: {
   publicId: string
   name: string
   libraryName: string
   fileCount: number
-  /** Only true for a library this application owns and writes to. */
+  recyclable: boolean
   canDeleteFiles: boolean
 }) {
   const router = useRouter()
@@ -105,10 +105,12 @@ export function DeleteButton({
                   onClick={() => setConfirming(true)}
                 >
                   <Trash2 />
-                  Delete the files too
+                  {recyclable ? 'Move to recycle bin' : 'Delete the files too'}
                 </Button>
                 <p className="mt-1.5 text-xs text-[var(--color-ink-muted)]">
-                  Erases the files from disk. This cannot be undone.
+                  {recyclable
+                    ? 'An admin can restore the files for 30 days. Model metadata will be lost.'
+                    : 'Erases the files from disk. This cannot be undone.'}
                 </p>
               </div>
             ) : (
@@ -117,8 +119,8 @@ export function DeleteButton({
                * button should learn why there is only one, not wonder.
                */
               <p className="border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-ink-faint)]">
-                {libraryName} holds files you already had, so this app never deletes from it. To
-                remove them for good, delete the folder yourself and scan again.
+                File deletion is disabled for {libraryName}. Removing the model keeps its files on
+                disk.
               </p>
             )}
           </>
@@ -126,7 +128,9 @@ export function DeleteButton({
           <>
             <p className="flex items-start gap-2 text-sm text-[var(--color-danger)]">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              This erases {fileCount} file{fileCount === 1 ? '' : 's'} from disk. There is no undo.
+              {recyclable
+                ? `Move ${fileCount} file(s) to the recycle bin for 30 days? Tags and print history will be lost.`
+                : `This erases ${fileCount} file(s) from disk. There is no undo.`}
             </p>
             <p className="text-xs text-[var(--color-ink-muted)]">
               Type <span className="font-medium text-[var(--color-ink)]">{name}</span> to confirm.
@@ -145,7 +149,7 @@ export function DeleteButton({
                 onClick={destroy}
               >
                 {pending && <Loader2 className="animate-spin" />}
-                Delete permanently
+                {recyclable ? 'Move to recycle bin' : 'Delete permanently'}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
                 Cancel

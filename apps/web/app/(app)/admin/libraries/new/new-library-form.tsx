@@ -205,8 +205,8 @@ export function NewLibraryForm({
             <HardDrive className="size-5 text-[var(--color-accent)]" />
             <p className="mt-3 font-medium">Files I already have</p>
             <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-              Point at a folder of STLs and 3MFs. They are indexed where they sit and are never
-              moved, renamed or deleted.
+              Point at a folder of STLs and 3MFs. PrintBench indexes them in place. File deletion is
+              disabled by default.
             </p>
             <p className="mt-2 text-xs text-[var(--color-ink-faint)]">
               This is what almost everyone wants.

@@ -225,6 +225,13 @@ export function shots(models: Record<string, string>): Shot[] {
     { file: 'guide/upload.png', url: '/upload', height: 1000 },
     { file: 'guide/account.png', url: '/settings' },
 
+    {
+      file: 'admin/recycle-bin.png',
+      url: '/admin/libraries#recycle-bin',
+      act: async (page) => {
+        await see(page, 'Recycle bin')
+      },
+    },
     { file: 'admin/libraries.png', url: '/admin/libraries' },
     {
       file: 'admin/schedule.png',

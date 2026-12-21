@@ -99,7 +99,7 @@ export function getPhotoStore(): PhotoStore {
  * DATA_DIR has to resolve against the repository root or they disagree about
  * where the files are.
  */
-function resolvePhotoDataDir(configured: string | undefined): string {
+export function resolvePhotoDataDir(configured: string | undefined): string {
   const value = configured ?? './data'
   if (path.isAbsolute(value)) return value
 

@@ -2,6 +2,9 @@
 
 import { revalidatePath } from 'next/cache'
 import {
+  LocalAdapter,
+  RecycleBin,
+  allowsLocalModelDeletion,
   RemovalQueueError,
   RootError,
   browseDirectories,
@@ -28,7 +31,8 @@ import {
 import { assertCan, assertCanTriggerScan, PolicyError } from '@pb/core'
 import { DEMO_UNAVAILABLE } from '@pb/core'
 import { requireUser } from '@pb/auth'
-import { getDb } from '@pb/db'
+import { getDb, schema } from '@pb/db'
+import { eq } from 'drizzle-orm'
 import { getStartedQueue, JOB } from '@pb/jobs'
 import { audit } from '@/lib/audit'
 
@@ -403,3 +407,37 @@ export async function removeLibrary(
 }
 
 export { slugify }
+
+export async function restoreFiles(id: string, libraryId: string): Promise<Result> {
+  await assertAdmin()
+  const [library] = await getDb()
+    .select()
+    .from(schema.libraries)
+    .where(eq(schema.libraries.id, libraryId))
+  if (
+    !library ||
+    library.backend !== 'local' ||
+    (library.kind !== 'managed' &&
+      !library.allowWrites &&
+      !allowsLocalModelDeletion(library.id, library.backend))
+  )
+    return {
+      ok: false,
+      error: 'The original library needs write access. Check its deletion setting and mount.',
+    }
+  try {
+    await new RecycleBin().restore(id, new LocalAdapter({ ...library, allowWrites: true }))
+  } catch (error) {
+    console.error('[restore files]', error)
+    return {
+      ok: false,
+      error:
+        'Could not restore all files. Check the original folder, permissions and conflicting filenames. Existing files are never overwritten.',
+    }
+  }
+  revalidatePath('/admin/libraries')
+  const result = await triggerScan(libraryId)
+  if (!result.ok)
+    return { ok: false, error: 'Files restored. Start a scan manually to index them.' }
+  return { ok: true }
+}

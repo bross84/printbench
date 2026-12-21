@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { getDb } from '@pb/db'
 import {
+  RecycleBin,
   SYSTEM_ACTOR,
   getSettings,
   prune,
@@ -76,6 +77,7 @@ export async function handleMaintArchive(): Promise<void> {
   // one gets it without a redeploy.
   const { missingGraceDays, auditRetentionDays, logRetentionDays, cameraSnapshotRetentionDays } =
     await getSettings(db)
+  await new RecycleBin().purgeExpired().catch((error) => console.error('[recycle bin]', error))
   const result = await prune(db, { graceDays: missingGraceDays })
 
   if (result.librariesSkipped.length > 0) {

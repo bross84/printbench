@@ -160,7 +160,7 @@ export function EditLibraryForm({
             <dt className="text-[var(--color-ink-muted)]">Type</dt>
             <dd>
               {library.location}
-              {library.kind === 'in_place' && ' (read-only)'}
+              {library.kind === 'in_place' && ' (existing files)'}
             </dd>
 
             {library.backend === 's3' ? (

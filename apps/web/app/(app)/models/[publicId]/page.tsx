@@ -6,6 +6,7 @@ import { Box, Boxes, FileStack, FolderOpen, HardDrive, Layers, Package } from 'l
 import { getDb } from '@pb/db'
 import { getSessionUser } from '@pb/auth'
 import {
+  allowsLocalModelDeletion,
   can,
   canSendToPrinter,
   collectionsForModel,
@@ -326,7 +327,11 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                   name={model.name}
                   libraryName={model.library_name}
                   fileCount={model.file_count}
-                  canDeleteFiles={model.library_writable}
+                  recyclable={model.library_backend === 'local'}
+                  canDeleteFiles={
+                    model.library_writable ||
+                    allowsLocalModelDeletion(model.library_id, model.library_backend)
+                  }
                 />
               )}
               <ModelEditor

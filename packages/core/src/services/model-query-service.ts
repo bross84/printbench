@@ -131,7 +131,7 @@ export type ModelDetailRow = {
   creator_id: string | null
   library_name: string
   library_path: string
-  /** Only a library this app owns may have its files deleted. */
+  library_backend: 'local' | 's3'
   library_writable: boolean
 }
 
@@ -209,7 +209,7 @@ export async function getModelDetail(db: Database, publicId: string): Promise<Mo
            m.preview_file_id,
            geometry.bbox_x, geometry.bbox_y, geometry.bbox_z,
            thumb.id AS thumb_file_id, m.creator_id,
-           l.name AS library_name, l.path AS library_path,
+           l.name AS library_name, l.path AS library_path, l.backend AS library_backend,
            (l.kind = 'managed' OR l.allow_writes) AS library_writable
     FROM models m JOIN libraries l ON l.id = m.library_id
     LEFT JOIN LATERAL (${modelGeometrySql(sql`m.id`, sql`m.preview_file_id`)}) geometry ON true

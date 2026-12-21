@@ -1,6 +1,7 @@
 // @covers DELETE-001 DELETE-002
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { RecycleBin } from './recycle-bin'
+import { readFile, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { sql } from 'drizzle-orm'
@@ -8,6 +9,7 @@ import { createDb } from '@pb/db'
 import {
   DeleteError,
   deleteModelFiles,
+  deleteModelFromWeb,
   excludedPaths,
   listExclusions,
   removeModel,
@@ -241,6 +243,54 @@ describe('deleting models', { tags: ['integration'] }, () => {
       await expect(
         deleteModelFiles(db, new LocalAdapter(where), await modelId(IN_PLACE, 'Remove Me')),
       ).rejects.toThrow(DeleteError)
+    })
+
+    it('only deletes from the selected local library without granting general writes', async () => {
+      const where = location(IN_PLACE, inPlaceRoot, 'in_place')
+      const id = await modelId(IN_PLACE, 'Remove Me')
+      await expect(deleteModelFromWeb(db, where, id, MANAGED)).rejects.toThrow(DeleteError)
+      const bin = new RecycleBin(base)
+      const result = await deleteModelFromWeb(db, where, id, [MANAGED, IN_PLACE].join(', '), bin)
+      expect(result.filesDeleted).toBe(1)
+      expect(await readdir(path.join(inPlaceRoot, 'Remove Me'))).toEqual([])
+      expect(await modelNames(IN_PLACE)).not.toContain('Remove Me')
+      expect(where.allowWrites).toBe(false)
+      const [entry] = await bin.list()
+      const storage = new LocalAdapter({ ...where, allowWrites: true })
+      const original = path.join(inPlaceRoot, 'Remove Me', 'gone.stl')
+      await writeFile(original, 'new file')
+      await expect(bin.restore(entry!.id, storage)).rejects.toThrow()
+      expect(await readFile(original, 'utf8')).toBe('new file')
+      await rm(original)
+      await bin.restore(entry!.id, storage)
+      expect(await readFile(original)).toEqual(stl())
+      expect(await bin.list()).toEqual([])
+    })
+
+    it('purges only after the full 30 day recovery period', async () => {
+      const bin = new RecycleBin(base)
+      const where = location(MANAGED, managedRoot, 'managed')
+      const start = Date.now()
+      await deleteModelFromWeb(db, where, await modelId(MANAGED, 'Remove Me'), '', bin)
+      const [entry] = await bin.list()
+      expect(entry!.expires - start).toBeGreaterThanOrEqual(30 * 86400000)
+      await bin.purgeExpired(entry!.expires - 1)
+      expect(await bin.list()).toHaveLength(1)
+      await bin.purgeExpired(entry!.expires)
+      expect(await bin.list()).toEqual([])
+    })
+
+    it('keeps a directory that replaced an indexed file after scanning', async () => {
+      const where = location(IN_PLACE, inPlaceRoot, 'in_place')
+      const id = await modelId(IN_PLACE, 'Remove Me')
+      const file = path.join(inPlaceRoot, 'Remove Me', 'gone.stl')
+      await rm(file)
+      await mkdir(file)
+      await writeFile(path.join(file, 'keep.txt'), 'unindexed')
+      const result = await deleteModelFromWeb(db, where, id, IN_PLACE, new RecycleBin(base))
+      expect(result.failures).toHaveLength(1)
+      expect(await readdir(file)).toEqual(['keep.txt'])
+      expect(await modelNames(IN_PLACE)).toContain('Remove Me')
     })
 
     it('leaves the files alone when it refuses', async () => {
