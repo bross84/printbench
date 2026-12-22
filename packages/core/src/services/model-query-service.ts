@@ -8,7 +8,7 @@
 
 import { eq, sql } from 'drizzle-orm'
 import { schema, type Database } from '@pb/db'
-import { CAD_EXTENSIONS } from '../library/media-types'
+import { CAD_EXTENSIONS, CAD_THUMBNAIL_EXTENSIONS } from '../library/media-types'
 import { modelFormatSql, modelGeometrySql, modelThumbnailSql } from './model-format'
 
 export type ModelListRow = {
@@ -22,6 +22,7 @@ export type ModelListRow = {
   total_size: string
   library_name: string
   is_package: boolean
+  cad_file_id?: string | null
   preview_extension: string | null
   preview_image_file_id: string | null
   thumb_file_id: string | null
@@ -68,15 +69,34 @@ export async function listModelPage(
     filter.section === 'cad' && filter.cadExtension && CAD_EXTENSIONS.includes(filter.cadExtension)
       ? [filter.cadExtension]
       : CAD_EXTENSIONS
-  const cadFiles = sql`SELECT cf.extension FROM model_files cf
+  const isCad = filter.section === 'cad'
+  const cadFiles = sql`FROM model_files cf
     WHERE cf.model_id = m.id AND cf.missing_at IS NULL
       AND cf.extension IN ${extensions}`
-  const cad = sql`EXISTS (${cadFiles})`
-  // Show a matching CAD source even when an export supplies the artwork.
-  const cardFormat =
-    filter.section === 'cad'
-      ? sql`(${cadFiles} ORDER BY cf.size DESC, cf.filename COLLATE "C" LIMIT 1)`
-      : modelFormatSql(sql`m.id`, sql`m.preview_file_id`)
+  const cad = sql`EXISTS (SELECT 1 ${cadFiles})`
+  // A mixed project's print cover, dimensions and totals describe its exports.
+  // Choose one matching source for the CAD card and count only matching CAD files.
+  const cardFields = isCad
+    ? sql`
+    source.file_count,source.total_size,source.extension AS preview_extension,
+    source.id AS cad_file_id,
+    CASE WHEN source.thumb_state='ok' THEN source.id END AS thumb_file_id,
+    source.thumb_key, NULL AS bbox_x,NULL AS bbox_y,NULL AS bbox_z,
+    CASE WHEN source.thumb_state <> 'ok' AND f.category='image' THEN f.id END AS preview_image_file_id`
+    : sql`m.file_count,m.total_size,
+    ${modelFormatSql(sql`m.id`, sql`m.preview_file_id`)} AS preview_extension,
+    thumb.id AS thumb_file_id,thumb.thumb_key,geometry.bbox_x,geometry.bbox_y,geometry.bbox_z,
+    CASE WHEN f.category='image' THEN f.id END AS preview_image_file_id`
+  const cardJoins = isCad
+    ? sql`JOIN LATERAL (
+    SELECT cf.id,cf.extension,cf.thumb_key,cf.thumb_state,
+      (count(*) OVER ())::int AS file_count, sum(cf.size) OVER () AS total_size
+    ${cadFiles}
+    ORDER BY (cf.thumb_state='ok') DESC,(cf.extension IN ${CAD_THUMBNAIL_EXTENSIONS}) DESC,
+      cf.size DESC,cf.filename COLLATE "C",cf.id LIMIT 1
+    ) source ON true`
+    : sql`LEFT JOIN LATERAL (${modelGeometrySql(sql`m.id`, sql`m.preview_file_id`)}) geometry ON true
+    LEFT JOIN LATERAL (${modelThumbnailSql(sql`m.id`, sql`m.preview_file_id`)}) thumb ON true`
   const printable = sql`EXISTS (SELECT 1 FROM model_files pf
     WHERE pf.model_id = m.id AND pf.missing_at IS NULL
       AND pf.category IN ('model', 'slicer') AND pf.extension NOT IN ${CAD_EXTENSIONS})`
@@ -100,18 +120,12 @@ export async function listModelPage(
   )
 
   const result = await db.execute<ModelListRow>(sql`
-    SELECT m.id, m.public_id, m.library_id, m.creator_id, m.name, m.path, m.file_count,
-           m.total_size, m.is_package,
-           l.name AS library_name,
-           ${cardFormat} AS preview_extension,
-           CASE WHEN f.category = 'image' THEN f.id END AS preview_image_file_id,
-           thumb.id AS thumb_file_id, thumb.thumb_key,
-           geometry.bbox_x, geometry.bbox_y, geometry.bbox_z
+    SELECT m.id, m.public_id, m.library_id, m.creator_id, m.name, m.path,
+           m.is_package, l.name AS library_name, ${cardFields}
     FROM models m
     JOIN libraries l ON l.id = m.library_id
-    LEFT JOIN model_files f ON f.id = m.preview_file_id
-    LEFT JOIN LATERAL (${modelGeometrySql(sql`m.id`, sql`m.preview_file_id`)}) geometry ON true
-    LEFT JOIN LATERAL (${modelThumbnailSql(sql`m.id`, sql`m.preview_file_id`)}) thumb ON true
+    LEFT JOIN model_files f ON f.id = m.preview_file_id AND f.missing_at IS NULL
+    ${cardJoins}
     WHERE m.missing_at IS NULL
       ${filters}
       ${after ? sql`AND (m.name, m.id) > (${after.name}, ${after.id}::uuid)` : sql``}

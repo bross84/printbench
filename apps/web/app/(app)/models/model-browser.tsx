@@ -52,7 +52,7 @@ export async function ModelBrowser({
       title={title}
       description={
         isCad
-          ? `${count} ${total === 1 ? 'project' : 'projects'}. Projects with printable files also appear in Models.`
+          ? `${count} ${total === 1 ? 'project' : 'projects'}. Only CAD files are counted here. Mixed projects also appear in Models.`
           : total
             ? `${count} in your library`
             : undefined
@@ -139,6 +139,7 @@ export async function ModelBrowser({
             collections={collections}
             models={rows.map((row) => ({
               publicId: row.public_id,
+              cadFileId: row.cad_file_id,
               name: row.name,
               path: row.path,
               libraryId: row.library_id,

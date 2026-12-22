@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { createDb } from '@pb/db'
+import { listModelPage } from '../services/model-query-service'
 import { modelPreviewStatuses } from './preview-status'
 
 const LIBRARY = 'a8480000-0000-4000-8000-000000000001'
@@ -81,6 +82,36 @@ describe('modelPreviewStatuses', { tags: ['integration'] }, () => {
       sql`UPDATE model_files SET previewable = false, extension = 'step' WHERE id = ${MESH}`,
     )
     expect(await read()).toMatchObject({ state: 'unavailable' })
+  })
+
+  it('tracks only the matching CAD file while an STL cover is already available', async () => {
+    const page = () =>
+      listModelPage(db, { limit: 10, filter: { section: 'cad', libraryId: LIBRARY } })
+    await db.execute(
+      sql`UPDATE model_files SET thumb_state='ok',thumb_key='print',size=4000 WHERE id=${MESH}`,
+    )
+    expect((await page()).total).toBe(0)
+    await db.execute(sql`INSERT INTO model_files (id,model_id,filename,extension,category,size)
+      VALUES (${OTHER},${MODEL},'source.step','step','model',100)`)
+    const sourceId = `cad_${OTHER}`
+    expect((await page()).rows[0]).toMatchObject({
+      file_count: 1,
+      total_size: '100',
+      preview_extension: 'step',
+      cad_file_id: OTHER,
+      thumb_file_id: null,
+    })
+    expect(await modelPreviewStatuses(db, [sourceId])).toMatchObject([
+      { state: 'pending', thumbFileId: null },
+    ])
+    await db.execute(
+      sql`UPDATE model_files SET thumb_state='ok',thumb_key='source' WHERE id=${OTHER}`,
+    )
+    expect((await page()).rows[0]).toMatchObject({ thumb_file_id: OTHER, thumb_key: 'source' })
+    expect(await modelPreviewStatuses(db, [sourceId])).toMatchObject([
+      { state: 'ready', thumbFileId: OTHER },
+    ])
+    expect(await read()).toMatchObject({ thumbFileId: MESH })
   })
 
   it('shows a ready fallback even if another file is still pending', async () => {

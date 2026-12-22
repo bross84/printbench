@@ -25,7 +25,7 @@ import {
   type GroupedModel,
 } from '../library/grouping'
 import { walkLibrary, type DirFingerprint } from '../library/walker'
-import { lookup } from '../library/media-types'
+import { CAD_THUMBNAIL_EXTENSIONS, lookup } from '../library/media-types'
 import { basename, slugify } from '../library/paths'
 import { planUnicodeCorrections, resolveUnicodeExclusions } from './unicode-reconciliation'
 import { refreshModelSearchVectors } from '../search/refresh'
@@ -458,7 +458,7 @@ export async function scanLibraryUnderLock(
         JOIN models m ON m.id = f.model_id
         WHERE m.library_id = ${library.id}
           AND f.missing_at IS NULL
-          AND f.previewable = true
+          AND (f.previewable OR (f.extension IN ${CAD_THUMBNAIL_EXTENSIONS} AND f.thumb_state = 'pending'))
           AND m.id NOT IN (
             SELECT value::uuid
             FROM jsonb_array_elements_text(

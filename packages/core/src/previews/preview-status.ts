@@ -1,3 +1,4 @@
+import { CAD_THUMBNAIL_EXTENSIONS } from '../library/media-types'
 import { sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
 
@@ -20,6 +21,10 @@ export async function modelPreviewStatuses(
   if (ids.length === 0) return []
   if (ids.length > PREVIEW_STATUS_BATCH_SIZE) throw new Error('Too many preview IDs')
 
+  // A CAD card tracks one source, never the project's printable cover.
+  const cadIds = ids
+    .filter((id) => /^cad_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id))
+    .map((id) => id.slice(4))
   const result = await db.execute<{
     public_id: string
     preview_image_file_id: string | null
@@ -48,6 +53,16 @@ export async function modelPreviewStatuses(
       ids.map((id) => sql`${id}`),
       sql`, `,
     )})
+    ${
+      cadIds.length
+        ? sql`UNION ALL
+      SELECT 'cad_' || cf.id::text, NULL::uuid,
+        CASE WHEN cf.thumb_state='ok' THEN cf.id END,cf.thumb_key,
+        cf.thumb_state='pending' AND cf.extension IN ${CAD_THUMBNAIL_EXTENSIONS}
+      FROM model_files cf JOIN models cm ON cm.id=cf.model_id
+      WHERE cf.id IN ${cadIds} AND cf.missing_at IS NULL AND cm.missing_at IS NULL`
+        : sql``
+    }
   `)
 
   return result.rows.map((row) => ({

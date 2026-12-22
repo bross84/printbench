@@ -1,7 +1,9 @@
+import { cadThumbnail } from './cad-thumbnail'
 import { createHash } from 'node:crypto'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { getDb, schema } from '@pb/db'
 import {
+  CAD_THUMBNAIL_EXTENSIONS,
   createStorageAdapter,
   getPreviewStore,
   resolveLibraryLocation,
@@ -183,7 +185,8 @@ export async function handleFileThumbnail(
   const { file, storage, relativePath } = context
   const format = supportedFormat(file.extension)
 
-  if (!format) {
+  const cad = CAD_THUMBNAIL_EXTENSIONS.includes(file.extension)
+  if (!format && !cad) {
     await db
       .update(schema.modelFiles)
       .set({ thumbState: 'skipped' })
@@ -197,8 +200,11 @@ export async function handleFileThumbnail(
     size: file.size,
     mtimeMs: file.mtimeMs,
     size_px: format === '3mf' ? EMBEDDED_ARTWORK_SIZE : THUMBNAIL_SIZE,
-    rendererVersion:
-      format === '3mf' ? RENDERER_VERSION * 1000 + THREEMF_METADATA_VERSION : RENDERER_VERSION,
+    rendererVersion: cad
+      ? RENDERER_VERSION * 10000 + 1
+      : format === '3mf'
+        ? RENDERER_VERSION * 1000 + THREEMF_METADATA_VERSION
+        : RENDERER_VERSION,
     format: 'webp',
   })
 
@@ -232,14 +238,22 @@ export async function handleFileThumbnail(
         // A malformed/oversized metadata part still gets a geometry preview.
       }
     }
-    const result =
-      embedded ??
-      (await renderThumbnail(format, () => storage.createReadStream(relativePath), {
-        size: THUMBNAIL_SIZE,
-        format: 'webp',
-        byteLength: file.size ?? undefined,
-        preferEmbedded: format !== '3mf',
-      }))
+    const result = !format
+      ? {
+          data: await cadThumbnail(
+            file.extension,
+            () => storage.createReadStream(relativePath),
+            file.size ?? undefined,
+            THUMBNAIL_SIZE,
+          ),
+        }
+      : (embedded ??
+        (await renderThumbnail(format, () => storage.createReadStream(relativePath), {
+          size: THUMBNAIL_SIZE,
+          format: 'webp',
+          byteLength: file.size ?? undefined,
+          preferEmbedded: format !== '3mf',
+        })))
 
     await store.write(key, result.data)
 

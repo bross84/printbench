@@ -4,8 +4,8 @@
  * Drives what the scanner indexes, what gets a thumbnail, and how files are
  * grouped in the UI. Kept deliberately narrower than the reference app's ~60
  * formats: a format only earns a place here if we can do something useful with
- * it. CAD previews run in the browser only. The previewable flag controls
- * server-side mesh analysis and thumbnail generation.
+ * it. The previewable flag controls printable mesh analysis. CAD thumbnails
+ * are scheduled separately so CAD sources never become slicer inputs.
  */
 
 export type FileCategory = 'model' | 'image' | 'archive' | 'document' | 'slicer' | 'video' | 'other'
@@ -22,7 +22,6 @@ export interface MediaTypeInfo {
 export const PREVIEWABLE_EXTENSIONS = ['stl', '3mf', 'obj', 'ply'] as const
 
 const CAD_FORMATS = {
-  // Saved display data is optional. Only the browser reads it, not the mesh analysis queue.
   sc: { category: 'model', mediaType: 'application/octet-stream', label: 'SolidCraft' },
   step: { category: 'model', mediaType: 'model/step', label: 'STEP' },
   stp: { category: 'model', mediaType: 'model/step', label: 'STEP' },
@@ -36,6 +35,7 @@ const CAD_FORMATS = {
   dxf: { category: 'model', mediaType: 'image/vnd.dxf', label: 'DXF' },
 } satisfies Record<string, MediaTypeInfo>
 
+export const CAD_THUMBNAIL_EXTENSIONS = ['sc', 'step', 'stp', 'iges', 'igs', 'f3d', 'fcstd']
 export const CAD_EXTENSIONS = Object.keys(CAD_FORMATS)
 
 const TABLE: Record<string, MediaTypeInfo> = {
@@ -57,7 +57,7 @@ const TABLE: Record<string, MediaTypeInfo> = {
   wrl: { category: 'model', mediaType: 'model/vrml', label: 'VRML' },
   x3d: { category: 'model', mediaType: 'model/x3d+xml', label: 'X3D' },
 
-  // --- CAD: browser previews only -----------------------
+  // --- CAD project formats -----------------------
   ...CAD_FORMATS,
 
   // --- sliced output -------------------------------------------------------

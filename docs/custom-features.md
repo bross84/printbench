@@ -20,6 +20,10 @@ Apply the database migrations through 0035 before linking files. For a source ch
 
 ## CAD previews
 
+CAD cards count only matching CAD files and show their combined size. Mixed projects still appear in both sections. The CAD card opens the matching source and omits print dimensions.
+
+The worker generates grid thumbnails from STEP and IGES surfaces, SolidCraft display data, and saved Fusion 360 and FreeCAD images. Existing pending previews are picked up in background maintenance batches. Rescan the library to queue them sooner. Update both the web and worker containers. Files larger than 64 MiB, unsupported formats and designs without usable preview data may show project artwork or an unavailable preview. You can still open the project.
+
 Open a CAD project and select the source file in the preview strip. A single file opens automatically within the viewer's size limit.
 
 - **STEP (.step, .stp) and IGES (.iges, .igs).** Drag to orbit and scroll to zoom. The browser converts surfaces to triangles for display. Large assemblies can take time and memory. Drawings made entirely of curves may have no displayable surfaces.

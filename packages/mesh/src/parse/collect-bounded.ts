@@ -4,7 +4,7 @@ import { MeshParseError, type MeshFormat, type StreamSource } from '../types'
 export async function collectBounded(
   source: StreamSource,
   maxBytes: number,
-  format: MeshFormat,
+  format: MeshFormat | 'unknown',
   options: { byteLength?: number; signal?: AbortSignal } = {},
 ): Promise<Buffer> {
   const tooLarge = () =>
