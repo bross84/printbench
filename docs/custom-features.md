@@ -2,7 +2,7 @@
 
 ## CAD and printable models
 
-Open **CAD** to browse STEP, IGES, OpenSCAD, Fusion 360 (.f3d), FreeCAD, Blender, Rhino and DXF files. CAD-only projects stay out of **Models**. Projects with both CAD sources and printable models appear in both sections. Both cards open the same project. Search covers both sections.
+Open **CAD** to browse SolidCraft (.sc), STEP, IGES, OpenSCAD, Fusion 360 (.f3d), FreeCAD, Blender, Rhino and DXF files. CAD-only projects stay out of **Models**. Projects with both CAD sources and printable models appear in both sections. Both cards open the same project. Search covers both sections.
 
 To store sources and exports separately, add each folder as a separate library and scan both. Linking files keeps them in place.
 
@@ -15,6 +15,16 @@ The link appears on both projects. Select it to open the other project or use th
 ### Upgrading
 
 Apply the database migrations through 0035 before linking files. For a source checkout, run `npm run db:migrate`. Existing indexed files appear in the appropriate sections automatically. Create links explicitly, even if the filenames match.
+
+## SolidCraft projects
+
+Scan the folder containing your `.sc` files again after upgrading. Open **CAD** and select a project. The original file stays available for download and editing in SolidCraft.
+
+- **Saved 3D preview.** Drag to orbit, scroll to zoom, or turn on wireframe and bounds. PrintBench reads the display mesh saved in the [SolidCraft container](https://github.com/tangency-labs/solidcraft/blob/main/docs/design-container.md). The view reflects the saved mesh and does not rebuild the feature history.
+- **Saved image only.** If the file contains only a thumbnail, PrintBench shows it as a still image. Try saving again in SolidCraft with the finished model visible to include a 3D preview.
+- **No saved preview.** Older JSON designs and some large projects have no display cache. You can still download the project and link a printable export.
+
+For any CAD format, [link an STL or 3MF](#cad-and-printable-models) to view the exported geometry on the project page. Choose the export in the preview strip when several previews are available. Exports can be older than the source design. Public shares do not include linked files from other projects.
 
 ## Local file recovery
 

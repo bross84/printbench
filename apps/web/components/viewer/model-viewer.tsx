@@ -37,7 +37,7 @@ export interface ModelViewerProps {
   className?: string
 }
 
-type Phase = 'idle' | 'loading' | 'ready' | 'error'
+type Phase = 'picture' | 'idle' | 'loading' | 'ready' | 'error'
 
 export function ModelViewer({
   url,
@@ -66,6 +66,7 @@ export function ModelViewer({
     }
   }, [active])
 
+  const [picture, setPicture] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -96,13 +97,13 @@ export function ModelViewer({
     })
 
     cleanupRef.current = () => worker.terminate()
-    const finished = new Promise<Extract<MeshLoadResponse, { type: 'loaded' }>>(
+    const finished = new Promise<Extract<MeshLoadResponse, { type: 'loaded' | 'picture' }>>(
       (resolve, reject) => {
         worker.addEventListener('message', (event: MessageEvent<MeshLoadResponse>) => {
           const data = event.data
           if (data.type === 'progress') {
             setProgress(data.total > 0 ? data.loaded / data.total : 0)
-          } else if (data.type === 'loaded') {
+          } else if (data.type === 'loaded' || data.type === 'picture') {
             resolve(data)
           } else if (data.type === 'error') {
             reject(new Error(data.message))
@@ -118,7 +119,7 @@ export function ModelViewer({
       format,
     })
 
-    let result: Extract<MeshLoadResponse, { type: 'loaded' }>
+    let result: Extract<MeshLoadResponse, { type: 'loaded' | 'picture' }>
     try {
       result = await finished
     } catch (loadError) {
@@ -131,6 +132,13 @@ export function ModelViewer({
 
     if (canvasRef.current !== canvas) return
 
+    if (result.type === 'picture') {
+      const src = URL.createObjectURL(result.image)
+      cleanupRef.current = () => URL.revokeObjectURL(src)
+      setPicture(src)
+      setPhase('picture')
+      return
+    }
     // ---- Scene -------------------------------------------------------------
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -331,7 +339,16 @@ export function ModelViewer({
         )}
       />
 
-      {phase !== 'ready' && (
+      {phase === 'picture' && picture && (
+        <figure className="absolute inset-0 flex flex-col items-center p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt={filename} className="min-h-0 flex-1 object-contain" src={picture} />
+          <figcaption className="text-sm">
+            Saved SolidCraft image · Link an STL or 3MF for an interactive view.
+          </figcaption>
+        </figure>
+      )}
+      {phase !== 'ready' && phase !== 'picture' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
           {thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
