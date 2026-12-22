@@ -72,7 +72,13 @@ export async function generateMetadata({ params }: { params: Promise<{ publicId:
   return { title: (await modelNameByPublicId(getDb(), publicId)) ?? 'Model' }
 }
 
-export default async function ModelPage({ params }: { params: Promise<{ publicId: string }> }) {
+export default async function ModelPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ publicId: string }>
+  searchParams: Promise<{ cad?: string }>
+}) {
   const { publicId } = await params
   const db = getDb()
 
@@ -190,9 +196,13 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
   const canCollect = can(policyUser, 'collection:edit')
   const allCollections = canCollect ? await listCollections(db) : []
 
+  const requested = (await searchParams).cad
+  const cadFile = files.find(
+    (file) => file.id === requested && !file.missing_at && CAD_EXTENSIONS.includes(file.extension),
+  )
   const previews = previewItems(
     files.filter((file) => !file.missing_at),
-    model.preview_file_id,
+    cadFile?.id ?? model.preview_file_id,
   )
   // Include linked exports only in the signed-in project. Shared links must
   // never grant access to files from a different project.
@@ -407,7 +417,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <div className="min-w-0 space-y-6">
           <ModelPreview
-            key={model.public_id}
+            key={cadFile?.id ?? model.public_id}
             name={model.name}
             items={previews}
             maxBytes={settings.viewerMaxBytes}

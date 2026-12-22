@@ -18,6 +18,7 @@ export function formatDimensions(x?: number, y?: number, z?: number): string | n
 }
 
 export interface ModelCardProps {
+  cadFileId?: string | null
   publicId: string
   name: string
   path: string
@@ -38,6 +39,7 @@ export interface ModelCardProps {
 
 export function ModelCard({
   publicId,
+  cadFileId,
   name,
   path,
   fileCount,
@@ -54,7 +56,7 @@ export function ModelCard({
 
   return (
     <Link
-      href={`/models/${publicId}`}
+      href={cadFileId ? `/models/${publicId}?cad=${cadFileId}` : `/models/${publicId}`}
       className={cn(
         'group flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)]',
         'transition-shadow hover:shadow-[var(--shadow-card)]',
@@ -90,7 +92,7 @@ export function ModelCard({
             className="size-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
           />
         ) : (
-          <CardPreview publicId={publicId} hue={hue} />
+          <CardPreview publicId={cadFileId ? `cad_${cadFileId}` : publicId} hue={hue} />
         )}
         {previewExtension && (
           <span className="absolute bottom-2 right-2 rounded bg-black/35 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white/90 backdrop-blur-sm">

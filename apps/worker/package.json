@@ -22,6 +22,7 @@
     "chokidar": "^6.0.1",
     "drizzle-orm": "^0.45.4",
     "mqtt": "^5.18.0",
+    "occt-import-js": "0.0.23",
     "pg": "^8.23.1",
     "pg-copy-streams": "^7.0.0",
     "yauzl": "^3.4.0",

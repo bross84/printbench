@@ -5,6 +5,8 @@ import { collectBounded } from '../parse/collect-bounded'
 import { readObj } from '../parse/obj'
 import { readPly } from '../parse/ply'
 import {
+  expand,
+  newBox,
   MeshParseError,
   describeImplausibleSize,
   isImplausiblySized,
@@ -184,6 +186,24 @@ async function rasterise(
     throw new MeshParseError('Nothing was drawn for this mesh', stats.format)
   }
 
+  const data = await encodePreview(target, options, size, encode)
+  return {
+    data,
+    contentType: encode === 'webp' ? 'image/webp' : 'image/png',
+    width: size,
+    height: size,
+    stats,
+    embedded: false,
+    rendererVersion: RENDERER_VERSION,
+  }
+}
+
+async function encodePreview(
+  target: ReturnType<Rasterizer['finish']>,
+  options: ThumbnailOptions,
+  size: number,
+  encode: 'webp' | 'png',
+) {
   /*
    * Crop to what was actually drawn, then downsample.
    *
@@ -206,15 +226,24 @@ async function rasterise(
     .toFormat(encode, { quality: options.quality ?? 82 })
     .toBuffer()
 
-  return {
-    data,
-    contentType: encode === 'webp' ? 'image/webp' : 'image/png',
-    width: size,
-    height: size,
-    stats,
-    embedded: false,
-    rendererVersion: RENDERER_VERSION,
-  }
+  return data
+}
+
+/** Use the same framing and colour as print thumbnails, without declaring CAD printable. */
+export async function renderCadPreview(input: Float32Array | Blob, size: number) {
+  if (input instanceof Blob)
+    return sharp(Buffer.from(await input.arrayBuffer()), { limitInputPixels: 4096 * 4096 })
+      .resize(size, size, { fit: 'inside', withoutEnlargement: true })
+      .webp()
+      .toBuffer()
+  const box = newBox()
+  for (let i = 0; i < input.length; i += 3) expand(box, input[i]!, input[i + 1]!, input[i + 2]!)
+  if (!isRenderable(box) || isImplausiblySized(box)) throw new Error('Invalid CAD bounds')
+  const rasterizer = new Rasterizer(box, { size })
+  for (let i = 0; i < input.length; i += 9) rasterizer.addTriangle(input.subarray(i, i + 9))
+  const target = rasterizer.finish()
+  if (!target.drawn) throw new Error('No CAD surfaces to render')
+  return encodePreview(target, {}, size, 'webp')
 }
 
 function noop(): void {}

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { getDb } from '@pb/db'
 import {
+  CAD_THUMBNAIL_EXTENSIONS,
   RecycleBin,
   SYSTEM_ACTOR,
   getSettings,
@@ -47,11 +48,13 @@ export async function handleMaintReconcile(): Promise<void> {
    */
   const stale = await db.execute<{ id: string; needs_analysis: boolean; needs_thumb: boolean }>(sql`
     SELECT f.id,
-           (f.analysis_state = 'pending') AS needs_analysis,
+           (f.previewable AND f.analysis_state = 'pending') AS needs_analysis,
            (f.thumb_state = 'pending')    AS needs_thumb
     FROM model_files f
-    WHERE f.missing_at IS NULL AND f.previewable
-      AND (f.analysis_state = 'pending' OR f.thumb_state = 'pending')
+    WHERE f.missing_at IS NULL AND (
+        (f.previewable AND (f.analysis_state = 'pending' OR f.thumb_state = 'pending'))
+        OR (f.extension IN ${CAD_THUMBNAIL_EXTENSIONS} AND f.thumb_state = 'pending')
+      )
       AND f.created_at < now() - '15 minutes'::interval
     ORDER BY f.created_at
     LIMIT ${RECONCILE_BATCH}`)

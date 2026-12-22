@@ -39,7 +39,13 @@ export function previewItems(files: PreviewFile[], coverId?: string | null, toke
       format === 'ply'
         ? ({ url, format, fileSize: Number(file.size) } as const)
         : null
-    const image = file.category === 'image' ? url : thumb
+    // CAD grid artwork must not replace the interactive source on opening the project.
+    const image =
+      file.category === 'image'
+        ? url
+        : ['sc', 'step', 'stp', 'iges', 'igs', 'fcstd', 'f3d'].includes(format)
+          ? null
+          : thumb
     if (mesh || image) items.push({ id, label, image, thumbnail: thumb ?? image, mesh })
   }
 

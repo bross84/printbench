@@ -6,6 +6,8 @@
  * those into the bundle and fail. Everything here is pure TypeScript and runs
  * in Node, in a browser, and in a Web Worker.
  */
+export * from './cad'
+export * from './solidcraft'
 export * from '../types'
 export * from './stl'
 export * from './threemf'
