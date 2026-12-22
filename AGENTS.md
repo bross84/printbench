@@ -11,10 +11,14 @@ only Claude. Next.js work also needs `apps/web/AGENTS.md`, if it is present.
 - Never skip, delete or weaken a test, or edit the test rules, to get your change
   through. Never add the `test-policy` label.
 
-**User-facing changes include their docs.** Add new screens to
-`scripts/screenshots/shots.ts`, update the written pages in `printbench-docs`,
-and fill in "Documentation impact" on the PR. See "Documentation and
-screenshots" in CLAUDE.md.
+**Document custom features in this fork.** Update [docs/custom-features.md](docs/custom-features.md)
+alongside user-facing changes. Register new screens in `scripts/screenshots/shots.ts`
+and cite the local guide under "Documentation impact" on any PR.
+Keep the “What changed in this fork” summary in README.md current.
+
+**Keep contributions in this fork by default.** Target `bross84/printbench` for
+PRs. Only contact upstream, open an upstream PR or work in a separate upstream
+repository when the owner explicitly requests it. This also applies to releases.
 
 **Branch names are `<type>/<slug>`** (`fix/...`, `feat/...`, `chore/...`, `docs/...`,
 `refactor/...`, `test/...`, `ci/...`, `perf/...`, `build/...`), lowercase and

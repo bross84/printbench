@@ -4,13 +4,21 @@
 
 <h1 align="center">PrintBench</h1>
 
+## What changed in this fork
+
+[bross84/printbench](https://github.com/bross84/printbench/tree/feat/library-recycle-bin) builds on [PrintBench v0.15.0](https://github.com/PrintBench/printbench/releases/tag/v0.15.0). The custom build lives on `feat/library-recycle-bin`.
+
+- **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
+- **[Local file recovery](docs/custom-features.md#local-file-recovery).** Remove a model from the index while keeping its files, or opt into local file deletion with a 30-day recycle bin. Restore files from the sidebar. Tags and print history are lost on deletion.
+- **[Custom Docker image](docs/custom-features.md#custom-docker-image).** The web and worker services share a fork-specific image for AMD64 and ARM64. Follow the [quick start](#quick-start) to run this version.
+
 <p align="center">
   Your 3D printing workspace.<br>
-  A self-hosted library for the STL, 3MF, OBJ and PLY files you already have.
+  A self-hosted library for CAD sources and printable models.
 </p>
 
 <p align="center">
-  <a href="https://github.com/PrintBench/printbench/releases/latest"><img src="https://img.shields.io/github/v/release/PrintBench/printbench?label=version&style=flat-square"></a>
+  <a href="https://github.com/PrintBench/printbench/releases/latest"><img src="https://img.shields.io/github/v/release/PrintBench/printbench?label=upstream%20version&style=flat-square"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square"></a>
   <img src="https://img.shields.io/badge/runs_on-Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
   <img src="https://img.shields.io/badge/needs-Postgres_only-336791?style=flat-square&logo=postgresql&logoColor=white">
@@ -32,7 +40,7 @@ Point PrintBench at a folder of print files and it turns them into a searchable,
 
 Postgres is the **only** thing it needs. No Redis, no message broker, no Elasticsearch, and no native 3D toolchain to install.
 
-See the [PrintBench roadmap](https://printbench.app/roadmap/) for planned, in-progress and shipped work.
+See the [upstream PrintBench roadmap](https://printbench.app/roadmap/) for planned, in-progress and shipped work.
 
 ## Features
 
@@ -63,7 +71,13 @@ See the [PrintBench roadmap](https://printbench.app/roadmap/) for planned, in-pr
 
 ## Quick start
 
-With Docker and Compose installed, download [compose.yaml](https://github.com/PrintBench/printbench/releases/latest/download/compose.yaml) into an empty folder. Open a terminal in that folder and run this command.
+To run **this fork**, save [compose.quickstart.yaml](compose.quickstart.yaml) as `compose.yaml` in an empty folder. Create a file named `.env` beside it with this line to select the custom web and worker image.
+
+```dotenv
+PRINTBENCH_IMAGE=ghcr.io/bross84/printbench:custom
+```
+
+Without this setting, Compose uses the upstream release. With Docker and Compose installed, run the following in that folder.
 
 ```bash
 docker compose up -d
@@ -75,7 +89,8 @@ To index an existing folder, build from source, or host on a domain with Coolify
 
 ## Documentation
 
-Everything else lives in the docs at **[docs.printbench.app](https://docs.printbench.app)**.
+See [Custom features](docs/custom-features.md) for additions in this fork.
+The upstream guide is at **[docs.printbench.app](https://docs.printbench.app)**.
 
 |                                                                 |                                                                      |
 | --------------------------------------------------------------- | -------------------------------------------------------------------- |

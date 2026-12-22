@@ -5,8 +5,8 @@
 ## Documentation impact
 
 <!--
-Link the documentation updated by this PR or the companion docs PR, and name the
-affected pages. Include any upgrade or migration guidance readers will need.
+Link the affected sections of docs/custom-features.md in this fork.
+Include any upgrade or migration guidance readers will need.
 If no documentation changes are needed, explain why.
 -->
 
