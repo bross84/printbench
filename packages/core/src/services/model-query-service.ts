@@ -42,6 +42,7 @@ export interface ModelListPage {
 /** Narrows the model list. Each is optional; together they must all match. */
 export interface ModelListFilter {
   section?: 'cad' | 'models'
+  cadExtension?: string
   libraryId?: string
   creatorId?: string
   tagId?: string
@@ -63,9 +64,19 @@ export async function listModelPage(
   const { after, limit, filter = {} } = options
   // Keep packages and projects with only supporting files in Models. A mixed
   // project has one identity and is reachable from either browse section.
-  const cad = sql`EXISTS (SELECT 1 FROM model_files cf
+  const extensions =
+    filter.section === 'cad' && filter.cadExtension && CAD_EXTENSIONS.includes(filter.cadExtension)
+      ? [filter.cadExtension]
+      : CAD_EXTENSIONS
+  const cadFiles = sql`SELECT cf.extension FROM model_files cf
     WHERE cf.model_id = m.id AND cf.missing_at IS NULL
-      AND cf.extension IN ${CAD_EXTENSIONS})`
+      AND cf.extension IN ${extensions}`
+  const cad = sql`EXISTS (${cadFiles})`
+  // Show a matching CAD source even when an export supplies the artwork.
+  const cardFormat =
+    filter.section === 'cad'
+      ? sql`(${cadFiles} ORDER BY cf.size DESC, cf.filename COLLATE "C" LIMIT 1)`
+      : modelFormatSql(sql`m.id`, sql`m.preview_file_id`)
   const printable = sql`EXISTS (SELECT 1 FROM model_files pf
     WHERE pf.model_id = m.id AND pf.missing_at IS NULL
       AND pf.category IN ('model', 'slicer') AND pf.extension NOT IN ${CAD_EXTENSIONS})`
@@ -92,7 +103,7 @@ export async function listModelPage(
     SELECT m.id, m.public_id, m.library_id, m.creator_id, m.name, m.path, m.file_count,
            m.total_size, m.is_package,
            l.name AS library_name,
-           ${modelFormatSql(sql`m.id`, sql`m.preview_file_id`)} AS preview_extension,
+           ${cardFormat} AS preview_extension,
            CASE WHEN f.category = 'image' THEN f.id END AS preview_image_file_id,
            thumb.id AS thumb_file_id, thumb.thumb_key,
            geometry.bbox_x, geometry.bbox_y, geometry.bbox_z

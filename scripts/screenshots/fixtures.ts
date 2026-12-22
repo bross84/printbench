@@ -11,7 +11,9 @@ export async function addFixtures(library: string) {
 
   await mkdir(at('Mounting Plate'), { recursive: true })
   await copyFile(new URL('./plate.sc', import.meta.url), at('Mounting Plate', 'plate.sc'))
-  await writeFile(at('Tabletop', 'Chess Pawn', 'pawn.step'), 'ISO-10303-21;\nEND-ISO-10303-21;')
+  await mkdir(at('Plate Export'), { recursive: true })
+  await copyFile(new URL('./plate.step', import.meta.url), at('Plate Export', 'plate.step'))
+  await copyFile(new URL('./plate.stl', import.meta.url), at('Plate Export', 'plate.stl'))
 
   // A package: shared files at the top, a model in each folder below. Copying
   // files that exist elsewhere also gives Library health a duplicate to report.

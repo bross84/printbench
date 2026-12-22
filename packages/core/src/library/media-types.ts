@@ -4,9 +4,8 @@
  * Drives what the scanner indexes, what gets a thumbnail, and how files are
  * grouped in the UI. Kept deliberately narrower than the reference app's ~60
  * formats: a format only earns a place here if we can do something useful with
- * it. CAD kernel formats (STEP, IGES) are stored and downloadable but not
- * previewable — dragging in OpenCASCADE to render them is exactly the
- * complexity this project exists to avoid.
+ * it. CAD previews run in the browser only. The previewable flag controls
+ * server-side mesh analysis and thumbnail generation.
  */
 
 export type FileCategory = 'model' | 'image' | 'archive' | 'document' | 'slicer' | 'video' | 'other'
@@ -58,7 +57,7 @@ const TABLE: Record<string, MediaTypeInfo> = {
   wrl: { category: 'model', mediaType: 'model/vrml', label: 'VRML' },
   x3d: { category: 'model', mediaType: 'model/x3d+xml', label: 'X3D' },
 
-  // --- CAD: stored and downloadable, never previewed -----------------------
+  // --- CAD: browser previews only -----------------------
   ...CAD_FORMATS,
 
   // --- sliced output -------------------------------------------------------

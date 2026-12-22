@@ -34,7 +34,7 @@ export function ModelPreview({ name, items, maxBytes }: ModelPreviewProps) {
   }
 
   return (
-    <section aria-label={`Preview of ${name}`} className="space-y-3">
+    <section aria-label={`Preview of ${name}`} className="group/gallery space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         {selected.image && part && (
           <div role="group" aria-label="Preview mode" className="flex gap-2">
@@ -54,7 +54,9 @@ export function ModelPreview({ name, items, maxBytes }: ModelPreviewProps) {
               onClick={() => select(part, true)}
             >
               <Box />
-              3D model
+              {part.mesh?.format === 'fcstd' || part.mesh?.format === 'f3d'
+                ? 'Saved image'
+                : '3D model'}
             </Button>
           </div>
         )}
@@ -130,7 +132,9 @@ export function ModelPreview({ name, items, maxBytes }: ModelPreviewProps) {
         </ThumbnailStrip>
       )}
       {showingModel && (
-        <p className="text-xs text-[var(--color-ink-faint)]">Drag to rotate, scroll to zoom.</p>
+        <p className="hidden text-xs text-[var(--color-ink-faint)] group-has-[[data-viewer-ready]]/gallery:block">
+          Drag to rotate, scroll to zoom.
+        </p>
       )}
     </section>
   )

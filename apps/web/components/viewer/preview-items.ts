@@ -26,6 +26,12 @@ export function previewItems(files: PreviewFile[], coverId?: string | null, toke
         : null
     const format = file.extension.toLowerCase()
     const mesh =
+      format === 'step' ||
+      format === 'stp' ||
+      format === 'igs' ||
+      format === 'iges' ||
+      format === 'fcstd' ||
+      format === 'f3d' ||
       format === 'sc' ||
       format === 'stl' ||
       format === 'obj' ||
