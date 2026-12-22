@@ -1,3 +1,7 @@
+import { RecycleBin } from './recycle-bin'
+import { LocalAdapter } from '../storage/local-adapter'
+import { createStorageAdapter } from '../storage/factory'
+import type { LibraryLocation } from '../storage/types'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
 import { emitEvent } from '../webhooks/emit'
@@ -11,14 +15,9 @@ import { ReadOnlyLibraryError, type StorageAdapter } from '../storage/types'
  * is how a file manager loses somebody's files:
  *
  * **Remove from the library** forgets the model. The files are not touched.
- * This is the only option for a library pointed at folders the user already
- * had, and it is the default everywhere, because this application's central
- * promise is that it does not modify what it did not create.
  *
- * **Delete the files** actually deletes them, and is offered only for a
- * library this application owns and writes to. There is no undo — the
- * storage adapter refuses to write to an in-place library at all, so the
- * promise is enforced a layer below this one as well.
+ * Permanent deletion requires writable storage. The model page can opt a
+ * specific local library into deletion without enabling other operations.
  *
  * Removing records an exclusion. Without it the next scan finds the folder
  * still sitting on disk and recreates the model, which looks exactly like the
@@ -105,22 +104,39 @@ export async function removeModel(
   return { filesKept: true, path: model.path, name: model.name }
 }
 
-/**
- * Deletes the model's files from disk, then forgets it.
- *
- * Only for a library this application owns. `assertWritable` in the storage
- * adapter is what actually enforces that — this check exists so the refusal
- * arrives as an explanation rather than an exception from two layers down.
- *
- * No exclusion is recorded: the files are gone, so there is nothing for a scan
- * to find and nothing to suppress.
- */
+export function allowsLocalModelDeletion(
+  id: string,
+  backend: string,
+  configured = process.env.LIBRARY_DELETE_IDS ?? '',
+): boolean {
+  return backend === 'local' && configured.split(',').some((entry) => entry.trim() === id && !!id)
+}
+
+/** Scope the writable adapter to this one operation. Never persist allowWrites. */
+export function deleteModelFromWeb(
+  db: Database,
+  location: LibraryLocation,
+  modelId: string,
+  configured = process.env.LIBRARY_DELETE_IDS ?? '',
+  bin = new RecycleBin(),
+) {
+  const target = allowsLocalModelDeletion(location.id, location.backend, configured)
+    ? { ...location, allowWrites: true }
+    : location
+  return deleteModelFiles(db, createStorageAdapter(target), modelId, bin)
+}
+
 export async function deleteModelFiles(
   db: Database,
   storage: StorageAdapter,
   modelId: string,
+  bin?: RecycleBin,
 ): Promise<DeleteResult> {
   const model = await loadModel(db, modelId)
+
+  if (model.libraryId !== storage.library.id) {
+    throw new DeleteError('The model changed libraries. Reload and try again.')
+  }
 
   if (storage.library.kind === 'in_place' && !storage.library.allowWrites) {
     throw new DeleteError(
@@ -136,12 +152,29 @@ export async function deleteModelFiles(
 
   const result: DeleteResult = { filesDeleted: 0, bytesFreed: 0, failures: [] }
 
-  for (const file of files) {
+  const paths = files.map((file) =>
+    model.isFileModel ? model.path : `${model.path}/${file.filename}`,
+  )
+  let snapshot: Awaited<ReturnType<RecycleBin['save']>> | undefined
+  if (bin && storage instanceof LocalAdapter && paths.length) {
+    try {
+      snapshot = await bin.save(storage, model.name, paths)
+    } catch (error) {
+      result.failures.push({
+        path: model.path,
+        reason: error instanceof Error ? error.message : String(error),
+      })
+      return result
+    }
+  }
+  for (const [index, file] of files.entries()) {
     // A model that is a single loose file has no folder of its own.
-    const relativePath = model.isFileModel ? model.path : `${model.path}/${file.filename}`
+    const relativePath = paths[index]!
 
     try {
-      await storage.remove(relativePath)
+      if (snapshot) await snapshot.removals[index]!()
+      else if (storage instanceof LocalAdapter) await storage.removeIndexedFile(relativePath)
+      else await storage.remove(relativePath)
       result.filesDeleted++
       result.bytesFreed += Number(file.size ?? 0)
     } catch (error) {
@@ -157,6 +190,8 @@ export async function deleteModelFiles(
       })
     }
   }
+
+  await snapshot?.publish()
 
   /*
    * The index row goes only when the disk is actually clear. Dropping it while

@@ -1,4 +1,4 @@
-import { createReadStream, type Stats } from 'node:fs'
+import { constants, createReadStream, type Stats } from 'node:fs'
 import {
   copyFile,
   mkdir,
@@ -7,6 +7,7 @@ import {
   rm,
   realpath,
   stat,
+  unlink,
   utimes,
   writeFile,
 } from 'node:fs/promises'
@@ -179,6 +180,50 @@ export class LocalAdapter implements StorageAdapter {
     } else {
       await writeFile(absolute, data)
     }
+  }
+
+  /** An indexed file may have been replaced by a folder or link since the scan. */
+  async existingFilePath(relativePath: string): Promise<string> {
+    this.assertWritable()
+    const absolute = await this.resolve(relativePath, true)
+    const expected = path.resolve(await this.getResolvedRoot(), normalizePath(relativePath))
+    if (absolute !== expected) throw new PathEscapeError(relativePath)
+    return absolute
+  }
+
+  async removeIndexedFile(relativePath: string): Promise<void> {
+    await unlink(await this.existingFilePath(relativePath))
+  }
+
+  async snapshotFile(relativePath: string, destination: string) {
+    const source = await this.existingFilePath(relativePath)
+    const before = await stat(source)
+    if (!before.isFile()) throw new Error('Expected a regular file')
+    await copyFile(source, destination, constants.COPYFILE_EXCL)
+    return async () => {
+      const current = await stat(await this.existingFilePath(relativePath))
+      if (
+        current.ino !== before.ino ||
+        current.size !== before.size ||
+        current.mtimeMs !== before.mtimeMs
+      ) {
+        throw new Error('File changed during deletion')
+      }
+      await this.removeIndexedFile(relativePath)
+    }
+  }
+
+  async restoreFile(relativePath: string, source: string) {
+    this.assertWritable()
+    // Never create missing parents through a symlink or onto an unmounted drive.
+    const root = await this.getResolvedRoot()
+    const target = await this.resolve(relativePath)
+    if (
+      target !== path.resolve(root, normalizePath(relativePath)) ||
+      (await realpath(path.dirname(target))) !== path.dirname(target)
+    )
+      throw new PathEscapeError(relativePath)
+    await copyFile(source, target, constants.COPYFILE_EXCL)
   }
 
   async remove(relativePath: string): Promise<void> {

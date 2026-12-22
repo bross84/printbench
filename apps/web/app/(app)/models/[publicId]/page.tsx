@@ -1,3 +1,4 @@
+import { CadLinks } from './cad-links'
 import Link from 'next/link'
 import type { Route } from 'next'
 import { notFound } from 'next/navigation'
@@ -6,6 +7,10 @@ import { Box, Boxes, FileStack, FolderOpen, HardDrive, Layers, Package } from 'l
 import { getDb } from '@pb/db'
 import { getSessionUser } from '@pb/auth'
 import {
+  allowsLocalModelDeletion,
+  CAD_EXTENSIONS,
+  linkedFiles,
+  printExports,
   can,
   canSendToPrinter,
   collectionsForModel,
@@ -41,7 +46,7 @@ import {
   suggestCameraJob,
 } from '@pb/core/camera-pictures'
 import { ShareButton } from './share-button'
-import { DeleteButton } from './delete-button'
+import { ModelRemovalActions } from './delete-button'
 import { MoveButton } from './move-button'
 import { LikeButton } from './like-button'
 import { CollectionPicker } from './collection-picker'
@@ -321,12 +326,16 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
                 />
               )}
               {can(policyUser, 'model:delete') && !model.is_package && (
-                <DeleteButton
+                <ModelRemovalActions
                   publicId={model.public_id}
                   name={model.name}
                   libraryName={model.library_name}
                   fileCount={model.file_count}
-                  canDeleteFiles={model.library_writable}
+                  recyclable={model.library_backend === 'local'}
+                  canDeleteFiles={
+                    model.library_writable ||
+                    allowsLocalModelDeletion(model.library_id, model.library_backend)
+                  }
                 />
               )}
               <ModelEditor
@@ -431,6 +440,23 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
             </section>
           )}
 
+          {!model.missing_at && (
+            <CadLinks
+              canEdit={canEdit}
+              links={await linkedFiles(db, model.id)}
+              files={files
+                .filter(
+                  (f) =>
+                    !f.missing_at &&
+                    (CAD_EXTENSIONS.includes(f.extension) || printExports.includes(f.extension)),
+                )
+                .map((f) => ({
+                  id: f.id,
+                  filename: f.filename,
+                  cad: CAD_EXTENSIONS.includes(f.extension),
+                }))}
+            />
+          )}
           {CATEGORY_ORDER.filter((category) => byCategory.has(category)).map((category) => (
             <section key={category}>
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">

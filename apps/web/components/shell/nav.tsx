@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Boxes,
+  DraftingCompass,
   ClipboardList,
   Cloud,
   DatabaseBackup,
@@ -18,6 +19,7 @@ import {
   Settings,
   Stethoscope,
   Tags,
+  Trash2,
   Upload,
   Users,
   Webhook,
@@ -51,12 +53,14 @@ const ICONS = {
   queue: ClipboardList,
   search: Search,
   boxes: Boxes,
+  cad: DraftingCompass,
   users: Users,
   folder: FolderTree,
   tags: Tags,
   heart: Heart,
   history: History,
   drive: HardDrive,
+  trash: Trash2,
   cloud: Cloud,
   health: Stethoscope,
   printer: Printer,
@@ -73,6 +77,7 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: '/', label: 'Dashboard', icon: 'home' },
       { href: '/search', label: 'Search', icon: 'search' },
       { href: '/models', label: 'Models', icon: 'boxes' },
+      { href: '/cad', label: 'CAD', icon: 'cad' },
       {
         href: '/queue',
         label: 'Print queue',
@@ -98,6 +103,12 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
     title: 'Manage',
     items: [
       { href: '/admin/libraries', label: 'Libraries', icon: 'drive', requires: 'library:manage' },
+      {
+        href: '/admin/recycle-bin',
+        label: 'Recycle bin',
+        icon: 'trash',
+        requires: 'library:manage',
+      },
       { href: '/admin/storage', label: 'Storage', icon: 'cloud', requires: 'library:manage' },
       { href: '/admin/printers', label: 'Printers', icon: 'printer', requires: 'printhost:manage' },
       {

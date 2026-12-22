@@ -100,6 +100,12 @@ export function shots(models: Record<string, string>): Shot[] {
     },
 
     { file: 'guide/models-grid.png', url: '/models' },
+    {
+      file: 'guide/cad-links.png',
+      url: model('Chess Pawn'),
+      act: (page) => scrollTo(page, /^CAD and print files/),
+    },
+    { file: 'guide/cad.png', url: '/cad' },
     { file: 'guide/model-page.png', url: model('Cable Clips') },
     { file: 'guide/model-gallery.png', url: model('Fidget Gear Set'), height: 930 },
     {
@@ -154,6 +160,14 @@ export function shots(models: Record<string, string>): Shot[] {
       act: async (page) => {
         await click(page, 'Add this model to the print queue')
         await see(page, 'Add to the print queue')
+      },
+    },
+    {
+      file: 'guide/delete-dialog.png',
+      url: model('Heart Keychain'),
+      act: async (page) => {
+        await click(page, 'Delete')
+        await see(page, 'Move to recycle bin')
       },
     },
     {
@@ -225,6 +239,13 @@ export function shots(models: Record<string, string>): Shot[] {
     { file: 'guide/upload.png', url: '/upload', height: 1000 },
     { file: 'guide/account.png', url: '/settings' },
 
+    {
+      file: 'admin/recycle-bin.png',
+      url: '/admin/recycle-bin',
+      act: async (page) => {
+        await see(page, 'Recycle bin')
+      },
+    },
     { file: 'admin/libraries.png', url: '/admin/libraries' },
     {
       file: 'admin/schedule.png',

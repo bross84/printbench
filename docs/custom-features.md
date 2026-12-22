@@ -1,0 +1,57 @@
+# Custom features in this fork
+
+## CAD and printable models
+
+Open **CAD** to browse STEP, IGES, OpenSCAD, Fusion 360 (.f3d), FreeCAD, Blender, Rhino and DXF files. CAD-only projects stay out of **Models**. Projects with both CAD sources and printable models appear in both sections. Both cards open the same project. Search covers both sections.
+
+To store sources and exports separately, add each folder as a separate library and scan both. Linking files keeps them in place.
+
+1. Open either project. Under **CAD and print files**, choose **Link a CAD file to an STL or 3MF**.
+2. Select a file in this project. Search by library, project or filename to find its counterpart.
+3. Choose **Link** next to the matching file. Repeat for additional exports.
+
+The link appears on both projects. Select it to open the other project or use the download icon to get that exact file. **Unlink** removes the connection from both sides and keeps both files. Linking and unlinking require permission to edit models.
+
+### Upgrading
+
+Apply the database migrations through 0035 before linking files. For a source checkout, run `npm run db:migrate`. Existing indexed files appear in the appropriate sections automatically. Create links explicitly, even if the filenames match.
+
+## Local file recovery
+
+Choose **Remove → Remove from library** to leave the original files on disk. To delete local files instead, an administrator must first [enable deletion for that library](deployment.md#delete-and-recover-local-model-files). The source deployment's `docker-compose.yml` passes `LIBRARY_DELETE_IDS` to the web service. The quick-start file omits it, so use the source deployment for this setup.
+
+With model deletion permission, choose **Delete → Move to recycle bin** and confirm the model name. Open **Manage → Recycle bin** and select **Restore files** within 30 days. PrintBench restores the files to their original library and queues a scan. Keep the original folder writable and resolve any filename conflicts before retrying.
+
+**Recovery covers files only.** Deletion loses tags, collection membership and print history. S3 deletions are permanent and bypass the local recycle bin.
+
+## Custom Docker image
+
+The [image workflow](../.github/workflows/custom-image.yml) runs on pushes to `main` in `bross84/printbench`. A successful build publishes the web and worker image for Linux AMD64 and ARM64 to GitHub Container Registry.
+
+Use `ghcr.io/bross84/printbench:custom` to follow the latest successful build or `ghcr.io/bross84/printbench:sha-<full-commit-sha>` to pin a particular build. The [quick start](../README.md#quick-start) uses the same image for both services and keeps the upstream nginx image.
+
+## Updating from upstream
+
+In a clone of this fork, `origin` points to `bross84/printbench` and local `main` tracks `origin/main`. Git remotes are local to each clone. Check `git remote -v` and add the original project once if `upstream` is missing.
+
+```bash
+git remote add upstream https://github.com/PrintBench/printbench.git
+```
+
+Start with a clean working tree. Fetch the original project and review incoming commits before merging.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git fetch upstream main
+git log --oneline main..upstream/main
+```
+
+If the log is empty, the fork already includes those commits. Otherwise, create a working branch for the update.
+
+```bash
+git switch -c chore/sync-upstream
+git merge upstream/main
+```
+
+Resolve conflicts while preserving the fork's changes. Check database migrations, run the [contributor checks](../CONTRIBUTING.md), then push the working branch to `origin`. Set the PR base to **bross84/printbench → main**. Merging that PR publishes a new custom image when the build succeeds.

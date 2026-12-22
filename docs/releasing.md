@@ -1,5 +1,9 @@
 # Releasing PrintBench
 
+> For this fork, document changes in [Custom features](custom-features.md).
+> Skip the upstream docs checkout, sync, screenshot publishing and companion PR
+> steps below. Only work in upstream repositories when explicitly requested.
+
 Pushing a version tag is the action that publishes a release. Merging to `main`
 does not publish anything. Prepare and finish one release at a time.
 

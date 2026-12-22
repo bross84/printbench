@@ -44,6 +44,9 @@ export async function seedPeople(db: Database, password: string) {
 }
 
 export async function seed(db: Database, userId: string) {
+  await db.execute(sql`INSERT INTO cad_file_links (cad_id, print_id)
+    SELECT c.id, p.id FROM model_files c JOIN model_files p ON p.model_id=c.model_id
+    WHERE c.filename='pawn.step' AND p.filename='pawn.stl' ON CONFLICT DO NOTHING`)
   const models = await db.select().from(schema.models).orderBy(asc(schema.models.path))
 
   for (const [index, model] of models.entries()) {

@@ -102,10 +102,13 @@ Part of any change to what a user sees or does, not a follow-up:
   with its sample data in `seed.ts` or `fixtures.ts`. A screen that is not listed is never captured, so
   nothing notices when its screenshot is missing or out of date.
 - If you rename or move something a shot clicks or waits for, update the shot in the same change.
-- **Written docs live in the `printbench-docs` repository** and nothing checks them against the app. Find
-  the pages that describe what you changed, including new settings and environment variables, and update
-  them in a companion PR. Name it, or say why none is needed, under "Documentation impact" in the PR.
-- Changing `CONTRIBUTING.md` or another file the docs site copies means running `npm run docs:sync` there.
+- **Document custom features in [docs/custom-features.md](docs/custom-features.md)** in the same
+  change. Include settings, permissions, migrations and environment variables where relevant.
+  Reference the local guide under "Documentation impact" on any PR.
+- Keep docs and screenshots in this fork. Skip external docs sync and companion PRs, including
+  during releases. Target `bross84/printbench` for PRs unless the owner explicitly requests an
+  upstream contribution. Ask before posting issues, discussions or PRs upstream.
+  Keep the “What changed in this fork” summary in README.md current.
 
 How to run the capture is in `CONTRIBUTING.md`.
 
@@ -131,11 +134,12 @@ real checkpoint, not to get past the hook.
 
 ## Workflow
 
-- `main` is protected: all changes go through a PR; required CI checks are `verify` and `docker`. Keep PRs to
+- Use PRs against this fork’s customized `main` on `origin`. Fetch original changes from `upstream`
+  using the [update guide](docs/custom-features.md#updating-from-upstream). Check `verify` and `docker`. Keep PRs to
   one subject, and keep CI job names stable (branch protection depends on them).
-- **Branch names are `<type>/<slug>`**: type is `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`,
+- **Working branch names are `<type>/<slug>`**: type is `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`,
   `perf` or `build`; slug is lowercase words joined by hyphens, 60 characters at most in all
-  (`fix/scan-abort-on-empty-mount`, `chore/bump-drizzle`). If your session starts on a branch named
+  (`fix/scan-abort-on-empty-mount`, `chore/bump-drizzle`). When starting on `main`, create a working branch. If started on a working branch named
   otherwise (`claude/...`, `codex/...`), rename it with `git branch -m` before the first push. The
   `branch-name` CI check applies the same rule to every PR from this repository.
 - Releases follow `docs/releasing.md`; `npm run release:check -- v<version>` validates metadata locally.
@@ -147,4 +151,4 @@ real checkpoint, not to get past the hook.
 `docs/worker-memory.md`, `docs/filament-catalog.md` (bundled offline filament data; refreshed per release),
 `docs/testing.md`, `docs/search-notes.md`. `docs/plans/public-rest-api.md` is the design record for the
 REST API; the contract itself is `docs/api/openapi.json`, checked against `openapi.baseline.json`.
-User-facing docs live at https://docs.printbench.app (the `printbench-docs` repo).
+Custom feature guide: [docs/custom-features.md](docs/custom-features.md).

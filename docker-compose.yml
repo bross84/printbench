@@ -33,6 +33,7 @@ services:
       APP_URL: ${APP_URL:-}
       FILE_DELIVERY: ${FILE_DELIVERY:-xaccel}
       DATA_DIR: /data
+      LIBRARY_DELETE_IDS: '${LIBRARY_DELETE_IDS:-}'
       # Where an admin may point a library. Confines the folder picker, so
       # browsing cannot wander outside what is mounted.
       LIBRARY_ROOTS: /libraries:/data/libraries
@@ -47,7 +48,7 @@ services:
     volumes:
       - previews:/data
       # Existing collections are read-only by default. Set LIBRARY_READ_ONLY=false
-      # only when PrintBench should be allowed to save metadata sidecars.
+      # only when PrintBench should be allowed to save metadata sidecars or delete model files.
       # Long syntax keeps interpolation colons out of Coolify's volume parser.
       - type: bind
         source: ${LIBRARY_PATH:-./libraries}

@@ -1,7 +1,14 @@
 import Link from 'next/link'
 import { Cloud, FolderPlus, HardDrive, Loader2, Lock, Pencil, Upload } from 'lucide-react'
 import { getSessionUser } from '@pb/auth'
-import { can, libraryLocationLabel, listExclusions, listLibraryOverview, nextRun } from '@pb/core'
+import {
+  allowsLocalModelDeletion,
+  can,
+  libraryLocationLabel,
+  listExclusions,
+  listLibraryOverview,
+  nextRun,
+} from '@pb/core'
 import { getDb } from '@pb/db'
 import { PageHeader } from '@/components/shell/page-header'
 import { NotPermitted } from '@/components/shell/not-permitted'
@@ -106,7 +113,9 @@ export default async function LibrariesPage() {
                       {library.kind === 'in_place' && (
                         <Badge tone="neutral">
                           <Lock className="size-3" />
-                          Read-only
+                          {allowsLocalModelDeletion(library.id, library.backend)
+                            ? 'Model deletion enabled'
+                            : 'Read-only'}
                         </Badge>
                       )}
                       {!library.scanEnabled && <Badge tone="neutral">Scanning off</Badge>}
@@ -231,6 +240,13 @@ export default async function LibrariesPage() {
         </div>
       )}
 
+      <Link
+        id="recycle-bin"
+        href="/admin/recycle-bin"
+        className="mt-8 inline-block text-sm underline"
+      >
+        Open recycle bin
+      </Link>
       <RemovedModels
         removed={removed.map((entry) => ({
           libraryId: entry.libraryId,

@@ -8,6 +8,7 @@
 
 import { eq, sql } from 'drizzle-orm'
 import { schema, type Database } from '@pb/db'
+import { CAD_EXTENSIONS } from '../library/media-types'
 import { modelFormatSql, modelGeometrySql, modelThumbnailSql } from './model-format'
 
 export type ModelListRow = {
@@ -40,6 +41,7 @@ export interface ModelListPage {
 
 /** Narrows the model list. Each is optional; together they must all match. */
 export interface ModelListFilter {
+  section?: 'cad' | 'models'
   libraryId?: string
   creatorId?: string
   tagId?: string
@@ -59,8 +61,21 @@ export async function listModelPage(
   options: { after?: { name: string; id: string }; limit: number; filter?: ModelListFilter },
 ): Promise<ModelListPage> {
   const { after, limit, filter = {} } = options
+  // Keep packages and projects with only supporting files in Models. A mixed
+  // project has one identity and is reachable from either browse section.
+  const cad = sql`EXISTS (SELECT 1 FROM model_files cf
+    WHERE cf.model_id = m.id AND cf.missing_at IS NULL
+      AND cf.extension IN ${CAD_EXTENSIONS})`
+  const printable = sql`EXISTS (SELECT 1 FROM model_files pf
+    WHERE pf.model_id = m.id AND pf.missing_at IS NULL
+      AND pf.category IN ('model', 'slicer') AND pf.extension NOT IN ${CAD_EXTENSIONS})`
   const filters = sql.join(
     [
+      filter.section === 'cad'
+        ? sql`AND ${cad}`
+        : filter.section === 'models'
+          ? sql`AND (NOT ${cad} OR ${printable})`
+          : sql``,
       filter.libraryId ? sql`AND m.library_id = ${filter.libraryId}` : sql``,
       filter.creatorId ? sql`AND m.creator_id = ${filter.creatorId}` : sql``,
       filter.tagId
@@ -131,7 +146,7 @@ export type ModelDetailRow = {
   creator_id: string | null
   library_name: string
   library_path: string
-  /** Only a library this app owns may have its files deleted. */
+  library_backend: 'local' | 's3'
   library_writable: boolean
 }
 
@@ -209,7 +224,7 @@ export async function getModelDetail(db: Database, publicId: string): Promise<Mo
            m.preview_file_id,
            geometry.bbox_x, geometry.bbox_y, geometry.bbox_z,
            thumb.id AS thumb_file_id, m.creator_id,
-           l.name AS library_name, l.path AS library_path,
+           l.name AS library_name, l.path AS library_path, l.backend AS library_backend,
            (l.kind = 'managed' OR l.allow_writes) AS library_writable
     FROM models m JOIN libraries l ON l.id = m.library_id
     LEFT JOIN LATERAL (${modelGeometrySql(sql`m.id`, sql`m.preview_file_id`)}) geometry ON true

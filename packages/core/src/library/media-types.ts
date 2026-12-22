@@ -22,6 +22,21 @@ export interface MediaTypeInfo {
 /** Meshes we can parse ourselves, in pure TypeScript. */
 export const PREVIEWABLE_EXTENSIONS = ['stl', '3mf', 'obj', 'ply'] as const
 
+const CAD_FORMATS = {
+  step: { category: 'model', mediaType: 'model/step', label: 'STEP' },
+  stp: { category: 'model', mediaType: 'model/step', label: 'STEP' },
+  iges: { category: 'model', mediaType: 'model/iges', label: 'IGES' },
+  igs: { category: 'model', mediaType: 'model/iges', label: 'IGES' },
+  scad: { category: 'model', mediaType: 'text/x-scad', label: 'OpenSCAD' },
+  f3d: { category: 'model', mediaType: 'application/octet-stream', label: 'Fusion 360' },
+  fcstd: { category: 'model', mediaType: 'application/octet-stream', label: 'FreeCAD' },
+  blend: { category: 'model', mediaType: 'application/x-blender', label: 'Blender' },
+  '3dm': { category: 'model', mediaType: 'model/3dm', label: 'Rhino' },
+  dxf: { category: 'model', mediaType: 'image/vnd.dxf', label: 'DXF' },
+} satisfies Record<string, MediaTypeInfo>
+
+export const CAD_EXTENSIONS = Object.keys(CAD_FORMATS)
+
 const TABLE: Record<string, MediaTypeInfo> = {
   // --- meshes we can parse ------------------------------------------------
   stl: { category: 'model', mediaType: 'model/stl', previewable: true, label: 'STL' },
@@ -42,16 +57,7 @@ const TABLE: Record<string, MediaTypeInfo> = {
   x3d: { category: 'model', mediaType: 'model/x3d+xml', label: 'X3D' },
 
   // --- CAD: stored and downloadable, never previewed -----------------------
-  step: { category: 'model', mediaType: 'model/step', label: 'STEP' },
-  stp: { category: 'model', mediaType: 'model/step', label: 'STEP' },
-  iges: { category: 'model', mediaType: 'model/iges', label: 'IGES' },
-  igs: { category: 'model', mediaType: 'model/iges', label: 'IGES' },
-  scad: { category: 'model', mediaType: 'text/x-scad', label: 'OpenSCAD' },
-  f3d: { category: 'model', mediaType: 'application/octet-stream', label: 'Fusion 360' },
-  fcstd: { category: 'model', mediaType: 'application/octet-stream', label: 'FreeCAD' },
-  blend: { category: 'model', mediaType: 'application/x-blender', label: 'Blender' },
-  '3dm': { category: 'model', mediaType: 'model/3dm', label: 'Rhino' },
-  dxf: { category: 'model', mediaType: 'image/vnd.dxf', label: 'DXF' },
+  ...CAD_FORMATS,
 
   // --- sliced output -------------------------------------------------------
   gcode: { category: 'slicer', mediaType: 'text/x.gcode', label: 'G-code' },

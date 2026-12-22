@@ -160,13 +160,8 @@ not block merging. To compare two captures yourself:
 npx tsx scripts/screenshots/compare.mts <before> <after> <report>
 ```
 
-After a release, the `Docs screenshots` workflow captures the released code and
-opens a pull request on `printbench-docs` with the images that differ from the
-ones there. It can also be run by hand from the Actions tab. It needs a GitHub
-App installed on `printbench-docs` only, with read and write access to contents
-and pull requests: its client ID goes in the `DOCS_APP_CLIENT_ID` repository
-variable and a private key in the `DOCS_APP_PRIVATE_KEY` secret. Until the
-variable is set, the workflow captures and compares but opens nothing.
+This fork uses local documentation. Skip the upstream `Docs screenshots`
+publishing workflow and external documentation sync.
 
 ### The verify scripts
 
@@ -245,16 +240,20 @@ up in `apps/web`, the worker cannot enforce it.
 
 - Keep a pull request to one subject. A drive-by fix in an unrelated file is
   genuinely welcome, just not in the same PR.
-- Name branches `<type>/<slug>`, where type is `feat`, `fix`, `chore`, `docs`,
+- Start from this fork’s `main`. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) to integrate original PrintBench changes.
+- Name working branches `<type>/<slug>`, where type is `feat`, `fix`, `chore`, `docs`,
   `refactor`, `test`, `ci`, `perf` or `build` and the slug is lowercase words
   joined by hyphens (`fix/scan-abort-on-empty-mount`). The `branch-name` check
   enforces this for branches in this repository; forks are not checked.
-- **Documentation is part of the change.** User-facing pages live in
-  [printbench-docs](https://github.com/PrintBench/printbench-docs): update the
-  pages that describe what you changed, including new settings and environment
-  variables, in a companion PR, and name it under "Documentation impact" in the
-  PR template (or say why none is needed). A new screen also needs an entry in
+- **Document user-facing changes in [the custom feature guide](docs/custom-features.md).**
+  Cover relevant settings, environment variables and upgrade steps. Cite the
+  local page under "Documentation impact" and register new screens in
   `scripts/screenshots/shots.ts`.
+- Target `bross84/printbench` for this fork's PRs. Contributing upstream is a
+  separate decision. For large features, consider discussing the idea with
+  the maintainers before preparing an upstream PR.
+  Keep the “What changed in this fork” summary in README.md current.
+
 - Explain **why** in the commit message. The codebase's comments are written
   that way and it is the convention worth keeping.
 - Behaviour someone relies on comes with a test; not every change needs one.

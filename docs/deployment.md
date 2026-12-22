@@ -61,9 +61,33 @@ Set these before starting anything:
 | `LIBRARY_PATH`       | Host folder holding your print files. Mounted read-only.  |
 
 Existing collections are read-only by default. Set `LIBRARY_READ_ONLY=false`
-to allow the web and worker services to write metadata sidecars; nginx always
+to allow the web and worker services to write metadata sidecars or delete model files. Nginx always
 mounts the collection read-only. This replaces `LIBRARY_MODE`: migrate `rw` to
 `LIBRARY_READ_ONLY=false`, or `ro` to `LIBRARY_READ_ONLY=true`.
+
+### Delete and recover local model files
+
+Copy the library ID from the end of its **Admin → Libraries → Edit** URL.
+Set `LIBRARY_DELETE_IDS` in `.env` to that ID, separating multiple IDs with commas.
+For Docker, also set `LIBRARY_READ_ONLY=false` and run `docker compose up -d`.
+The web process needs permission to delete files in the host directory.
+A writable mount alone leaves deletion disabled for existing collections.
+
+Users with model deletion permission can choose **Delete → Move to recycle bin**
+and type the model name. **Remove → Remove from library** hides the model and keeps files in place.
+The list does not enable uploads, moves, API deletion or whole-library deletion.
+Clear the list and recreate the web container to revoke access.
+
+Open **Manage → Recycle bin** and choose **Restore files** within
+30 days. PrintBench copies the indexed files back to the original library and
+queues a scan. Keep the original folder writable and resolve any conflicting
+filenames before retrying. Tags, collection membership and print history are lost.
+
+For local model deletions through the web interface, PrintBench saves a complete
+copy in `DATA_DIR/recycle-bin` before removing originals. Keep this directory
+private, outside library roots, and shared between web and worker. Allow enough
+free space for the copies. Worker maintenance purges expired entries.
+S3, API and whole-library deletions bypass this bin.
 
 The compose file also sets two variables you only need to touch if you change
 the mounts:
