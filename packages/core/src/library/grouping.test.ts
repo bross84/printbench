@@ -587,6 +587,7 @@ describe('media types', () => {
     expect(categoryOf('a.stl')).toBe('model')
     expect(categoryOf('a.3mf')).toBe('model')
     expect(categoryOf('a.step')).toBe('model')
+    expect(categoryOf('plate.SC')).toBe('model')
     expect(categoryOf('a.png')).toBe('image')
     expect(categoryOf('a.gcode')).toBe('slicer')
     expect(categoryOf('a.zip')).toBe('archive')

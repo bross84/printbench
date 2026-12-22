@@ -194,6 +194,25 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
     files.filter((file) => !file.missing_at),
     model.preview_file_id,
   )
+  // Include linked exports only in the signed-in project. Shared links must
+  // never grant access to files from a different project.
+  const relatedFiles = await linkedFiles(db, model.id)
+  const shown = new Set(previews.map((item) => item.id))
+  for (const file of relatedFiles) {
+    if (shown.has(file.id) || (file.extension !== 'stl' && file.extension !== '3mf')) continue
+    shown.add(file.id)
+    previews.push({
+      id: file.id,
+      label: `Linked export · ${file.library} / ${file.filename}`,
+      thumbnail: null,
+      image: null,
+      mesh: {
+        format: file.extension,
+        url: `/api/files/${file.id}/raw?inline=1`,
+        fileSize: Number(file.size),
+      },
+    })
+  }
   for (const photo of photos) {
     previews.push({
       id: photo.id,
@@ -443,7 +462,7 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
           {!model.missing_at && (
             <CadLinks
               canEdit={canEdit}
-              links={await linkedFiles(db, model.id)}
+              links={relatedFiles}
               files={files
                 .filter(
                   (f) =>

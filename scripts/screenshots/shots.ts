@@ -105,6 +105,13 @@ export function shots(models: Record<string, string>): Shot[] {
       url: model('Chess Pawn'),
       act: (page) => scrollTo(page, /^CAD and print files/),
     },
+    {
+      file: 'guide/solidcraft-viewer.png',
+      url: model('Mounting Plate'),
+      act: async (page) => {
+        await see(page, /triangles$/)
+      },
+    },
     { file: 'guide/cad.png', url: '/cad' },
     { file: 'guide/model-page.png', url: model('Cable Clips') },
     { file: 'guide/model-gallery.png', url: model('Fidget Gear Set'), height: 930 },

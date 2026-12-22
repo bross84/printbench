@@ -10,7 +10,7 @@ export async function addFixtures(library: string) {
   const rocket = at('Toys & Gifts', 'Rocket Shelf Ornament', 'rocket.stl')
 
   await mkdir(at('Mounting Plate'), { recursive: true })
-  await writeFile(at('Mounting Plate', 'plate.scad'), 'cube([60, 40, 4]);')
+  await copyFile(new URL('./plate.sc', import.meta.url), at('Mounting Plate', 'plate.sc'))
   await writeFile(at('Tabletop', 'Chess Pawn', 'pawn.step'), 'ISO-10303-21;\nEND-ISO-10303-21;')
 
   // A package: shared files at the top, a model in each folder below. Copying

@@ -23,6 +23,8 @@ export interface MediaTypeInfo {
 export const PREVIEWABLE_EXTENSIONS = ['stl', '3mf', 'obj', 'ply'] as const
 
 const CAD_FORMATS = {
+  // Saved display data is optional. Only the browser reads it, not the mesh analysis queue.
+  sc: { category: 'model', mediaType: 'application/octet-stream', label: 'SolidCraft' },
   step: { category: 'model', mediaType: 'model/step', label: 'STEP' },
   stp: { category: 'model', mediaType: 'model/step', label: 'STEP' },
   iges: { category: 'model', mediaType: 'model/iges', label: 'IGES' },

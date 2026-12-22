@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import { BufferGeometry, Float32BufferAttribute, type Object3D } from 'three'
+import { readSolidCraft } from './solidcraft'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js'
@@ -19,7 +20,7 @@ import { readThreeMf } from '@pb/mesh/parse'
  * moved rather than copied.
  */
 
-export type MeshFormat = 'stl' | '3mf' | 'obj' | 'ply'
+export type MeshFormat = 'sc' | 'stl' | '3mf' | 'obj' | 'ply'
 
 export type MeshLoadRequest = {
   type: 'load'
@@ -28,6 +29,7 @@ export type MeshLoadRequest = {
 }
 
 export type MeshLoadResponse =
+  | { type: 'picture'; image: Blob }
   | { type: 'progress'; loaded: number; total: number }
   | {
       type: 'loaded'
@@ -49,6 +51,10 @@ async function load(request: MeshLoadRequest): Promise<void> {
     const buffer = await download(request.url)
     const positions = parse(buffer, request.format)
 
+    if (positions instanceof Blob) {
+      scope.postMessage({ type: 'picture', image: positions } satisfies MeshLoadResponse)
+      return
+    }
     if (positions.length === 0) throw new Error('This file contains no geometry')
 
     let minX = Infinity,
@@ -118,8 +124,10 @@ async function download(url: string): Promise<ArrayBuffer> {
   return merged.buffer
 }
 
-function parse(buffer: ArrayBuffer, format: MeshFormat): Float32Array {
+function parse(buffer: ArrayBuffer, format: MeshFormat): Float32Array | Blob {
   switch (format) {
+    case 'sc':
+      return readSolidCraft(buffer)
     case 'stl':
       return flatten(new STLLoader().parse(buffer))
     case 'ply':

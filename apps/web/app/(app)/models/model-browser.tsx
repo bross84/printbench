@@ -45,7 +45,7 @@ export async function ModelBrowser({
           title={isCad ? 'No CAD projects yet' : 'Nothing indexed yet'}
           description={
             isCad
-              ? 'Scan a library containing CAD files such as STEP, FreeCAD, or OpenSCAD. Projects with printable files also appear in Models.'
+              ? 'Scan a library containing CAD files such as SolidCraft, STEP, or FreeCAD. Projects with printable files also appear in Models.'
               : 'Add a library and run a scan, and your models will appear here.'
           }
           action={

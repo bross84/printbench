@@ -19,8 +19,8 @@ const present = sql`FROM model_files f JOIN models m ON m.id=f.model_id
 
 export async function linkedFiles(db: Database, modelId: string) {
   return (
-    await db.execute<FileMatch & { source: string }>(sql`
- SELECT pairs.source, ${target} FROM (
+    await db.execute<FileMatch & { source: string; extension: string; size: string }>(sql`
+ SELECT pairs.source, f.extension, f.size, ${target} FROM (
  SELECT cad_id as source, print_id as dest FROM cad_file_links
  UNION ALL SELECT print_id, cad_id FROM cad_file_links
  ) pairs JOIN model_files s ON s.id=pairs.source

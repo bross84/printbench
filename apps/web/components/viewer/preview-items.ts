@@ -26,7 +26,11 @@ export function previewItems(files: PreviewFile[], coverId?: string | null, toke
         : null
     const format = file.extension.toLowerCase()
     const mesh =
-      format === 'stl' || format === 'obj' || format === '3mf' || format === 'ply'
+      format === 'sc' ||
+      format === 'stl' ||
+      format === 'obj' ||
+      format === '3mf' ||
+      format === 'ply'
         ? ({ url, format, fileSize: Number(file.size) } as const)
         : null
     const image = file.category === 'image' ? url : thumb
