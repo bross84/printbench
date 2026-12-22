@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Boxes,
+  DraftingCompass,
   ClipboardList,
   Cloud,
   DatabaseBackup,
@@ -52,6 +53,7 @@ const ICONS = {
   queue: ClipboardList,
   search: Search,
   boxes: Boxes,
+  cad: DraftingCompass,
   users: Users,
   folder: FolderTree,
   tags: Tags,
@@ -75,6 +77,7 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: '/', label: 'Dashboard', icon: 'home' },
       { href: '/search', label: 'Search', icon: 'search' },
       { href: '/models', label: 'Models', icon: 'boxes' },
+      { href: '/cad', label: 'CAD', icon: 'cad' },
       {
         href: '/queue',
         label: 'Print queue',

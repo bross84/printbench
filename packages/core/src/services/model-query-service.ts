@@ -8,6 +8,7 @@
 
 import { eq, sql } from 'drizzle-orm'
 import { schema, type Database } from '@pb/db'
+import { CAD_EXTENSIONS } from '../library/media-types'
 import { modelFormatSql, modelGeometrySql, modelThumbnailSql } from './model-format'
 
 export type ModelListRow = {
@@ -40,6 +41,7 @@ export interface ModelListPage {
 
 /** Narrows the model list. Each is optional; together they must all match. */
 export interface ModelListFilter {
+  section?: 'cad' | 'models'
   libraryId?: string
   creatorId?: string
   tagId?: string
@@ -59,8 +61,21 @@ export async function listModelPage(
   options: { after?: { name: string; id: string }; limit: number; filter?: ModelListFilter },
 ): Promise<ModelListPage> {
   const { after, limit, filter = {} } = options
+  // Keep packages and projects with only supporting files in Models. A mixed
+  // project has one identity and is reachable from either browse section.
+  const cad = sql`EXISTS (SELECT 1 FROM model_files cf
+    WHERE cf.model_id = m.id AND cf.missing_at IS NULL
+      AND cf.extension IN ${CAD_EXTENSIONS})`
+  const printable = sql`EXISTS (SELECT 1 FROM model_files pf
+    WHERE pf.model_id = m.id AND pf.missing_at IS NULL
+      AND pf.category IN ('model', 'slicer') AND pf.extension NOT IN ${CAD_EXTENSIONS})`
   const filters = sql.join(
     [
+      filter.section === 'cad'
+        ? sql`AND ${cad}`
+        : filter.section === 'models'
+          ? sql`AND (NOT ${cad} OR ${printable})`
+          : sql``,
       filter.libraryId ? sql`AND m.library_id = ${filter.libraryId}` : sql``,
       filter.creatorId ? sql`AND m.creator_id = ${filter.creatorId}` : sql``,
       filter.tagId

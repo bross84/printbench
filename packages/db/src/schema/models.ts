@@ -179,3 +179,20 @@ export const modelExclusions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.libraryId, t.path] })],
 )
+
+/** One pair supports navigation in both directions, including across libraries. */
+export const cadFileLinks = pgTable(
+  'cad_file_links',
+  {
+    cadId: uuid('cad_id')
+      .notNull()
+      .references(() => modelFiles.id, { onDelete: 'cascade' }),
+    printId: uuid('print_id')
+      .notNull()
+      .references(() => modelFiles.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.cadId, t.printId] }),
+    index('cad_file_links_print_idx').on(t.printId),
+  ],
+)

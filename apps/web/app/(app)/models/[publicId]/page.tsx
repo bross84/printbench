@@ -1,3 +1,4 @@
+import { CadLinks } from './cad-links'
 import Link from 'next/link'
 import type { Route } from 'next'
 import { notFound } from 'next/navigation'
@@ -7,6 +8,9 @@ import { getDb } from '@pb/db'
 import { getSessionUser } from '@pb/auth'
 import {
   allowsLocalModelDeletion,
+  CAD_EXTENSIONS,
+  linkedFiles,
+  printExports,
   can,
   canSendToPrinter,
   collectionsForModel,
@@ -436,6 +440,23 @@ export default async function ModelPage({ params }: { params: Promise<{ publicId
             </section>
           )}
 
+          {!model.missing_at && (
+            <CadLinks
+              canEdit={canEdit}
+              links={await linkedFiles(db, model.id)}
+              files={files
+                .filter(
+                  (f) =>
+                    !f.missing_at &&
+                    (CAD_EXTENSIONS.includes(f.extension) || printExports.includes(f.extension)),
+                )
+                .map((f) => ({
+                  id: f.id,
+                  filename: f.filename,
+                  cad: CAD_EXTENSIONS.includes(f.extension),
+                }))}
+            />
+          )}
           {CATEGORY_ORDER.filter((category) => byCategory.has(category)).map((category) => (
             <section key={category}>
               <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
