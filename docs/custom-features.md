@@ -26,6 +26,32 @@ With model deletion permission, choose **Delete → Move to recycle bin** and co
 
 ## Custom Docker image
 
-The [image workflow](../.github/workflows/custom-image.yml) runs on pushes to `feat/library-recycle-bin` in `bross84/printbench`. A successful build publishes the web and worker image for Linux AMD64 and ARM64 to GitHub Container Registry.
+The [image workflow](../.github/workflows/custom-image.yml) runs on pushes to `main` in `bross84/printbench`. A successful build publishes the web and worker image for Linux AMD64 and ARM64 to GitHub Container Registry.
 
 Use `ghcr.io/bross84/printbench:custom` to follow the latest successful build or `ghcr.io/bross84/printbench:sha-<full-commit-sha>` to pin a particular build. The [quick start](../README.md#quick-start) uses the same image for both services and keeps the upstream nginx image.
+
+## Updating from upstream
+
+In a clone of this fork, `origin` points to `bross84/printbench` and local `main` tracks `origin/main`. Git remotes are local to each clone. Check `git remote -v` and add the original project once if `upstream` is missing.
+
+```bash
+git remote add upstream https://github.com/PrintBench/printbench.git
+```
+
+Start with a clean working tree. Fetch the original project and review incoming commits before merging.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git fetch upstream main
+git log --oneline main..upstream/main
+```
+
+If the log is empty, the fork already includes those commits. Otherwise, create a working branch for the update.
+
+```bash
+git switch -c chore/sync-upstream
+git merge upstream/main
+```
+
+Resolve conflicts while preserving the fork's changes. Check database migrations, run the [contributor checks](../CONTRIBUTING.md), then push the working branch to `origin`. Set the PR base to **bross84/printbench → main**. Merging that PR publishes a new custom image when the build succeeds.

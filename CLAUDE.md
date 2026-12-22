@@ -134,11 +134,12 @@ real checkpoint, not to get past the hook.
 
 ## Workflow
 
-- `main` is protected: all changes go through a PR; required CI checks are `verify` and `docker`. Keep PRs to
+- Use PRs against this fork’s customized `main` on `origin`. Fetch original changes from `upstream`
+  using the [update guide](docs/custom-features.md#updating-from-upstream). Check `verify` and `docker`. Keep PRs to
   one subject, and keep CI job names stable (branch protection depends on them).
-- **Branch names are `<type>/<slug>`**: type is `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`,
+- **Working branch names are `<type>/<slug>`**: type is `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`,
   `perf` or `build`; slug is lowercase words joined by hyphens, 60 characters at most in all
-  (`fix/scan-abort-on-empty-mount`, `chore/bump-drizzle`). If your session starts on a branch named
+  (`fix/scan-abort-on-empty-mount`, `chore/bump-drizzle`). When starting on `main`, create a working branch. If started on a working branch named
   otherwise (`claude/...`, `codex/...`), rename it with `git branch -m` before the first push. The
   `branch-name` CI check applies the same rule to every PR from this repository.
 - Releases follow `docs/releasing.md`; `npm run release:check -- v<version>` validates metadata locally.

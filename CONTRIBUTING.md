@@ -240,7 +240,8 @@ up in `apps/web`, the worker cannot enforce it.
 
 - Keep a pull request to one subject. A drive-by fix in an unrelated file is
   genuinely welcome, just not in the same PR.
-- Name branches `<type>/<slug>`, where type is `feat`, `fix`, `chore`, `docs`,
+- Start from this fork’s `main`. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) to integrate original PrintBench changes.
+- Name working branches `<type>/<slug>`, where type is `feat`, `fix`, `chore`, `docs`,
   `refactor`, `test`, `ci`, `perf` or `build` and the slug is lowercase words
   joined by hyphens (`fix/scan-abort-on-empty-mount`). The `branch-name` check
   enforces this for branches in this repository; forks are not checked.

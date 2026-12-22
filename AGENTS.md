@@ -20,9 +20,10 @@ Keep the “What changed in this fork” summary in README.md current.
 PRs. Only contact upstream, open an upstream PR or work in a separate upstream
 repository when the owner explicitly requests it. This also applies to releases.
 
-**Branch names are `<type>/<slug>`** (`fix/...`, `feat/...`, `chore/...`, `docs/...`,
+**Branch names for new work are `<type>/<slug>`** (`fix/...`, `feat/...`, `chore/...`, `docs/...`,
 `refactor/...`, `test/...`, `ci/...`, `perf/...`, `build/...`), lowercase and
-hyphenated. Rename a branch you were started on before pushing it.
+hyphenated. Branch from the customized `main` and target `origin/main` in this fork.
+Keep `main` named as is. See [upstream updates](docs/custom-features.md#updating-from-upstream).
 
 **Don't run tests after every small edit.** Implement a whole unit of work (a
 screen, a feature slice) first, then test it in a loop: run the tests for what
