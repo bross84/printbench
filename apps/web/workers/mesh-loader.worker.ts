@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import { BufferGeometry, Float32BufferAttribute, type Object3D } from 'three'
+import { readExchange, readCadPicture } from './cad'
 import { readSolidCraft } from './solidcraft'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
@@ -20,7 +21,8 @@ import { readThreeMf } from '@pb/mesh/parse'
  * moved rather than copied.
  */
 
-export type MeshFormat = 'sc' | 'stl' | '3mf' | 'obj' | 'ply'
+export type MeshFormat =
+  'step' | 'stp' | 'igs' | 'iges' | 'fcstd' | 'f3d' | 'sc' | 'stl' | '3mf' | 'obj' | 'ply'
 
 export type MeshLoadRequest = {
   type: 'load'
@@ -49,7 +51,7 @@ scope.addEventListener('message', (event: MessageEvent<MeshLoadRequest>) => {
 async function load(request: MeshLoadRequest): Promise<void> {
   try {
     const buffer = await download(request.url)
-    const positions = parse(buffer, request.format)
+    const positions = await parse(buffer, request.format)
 
     if (positions instanceof Blob) {
       scope.postMessage({ type: 'picture', image: positions } satisfies MeshLoadResponse)
@@ -124,8 +126,16 @@ async function download(url: string): Promise<ArrayBuffer> {
   return merged.buffer
 }
 
-function parse(buffer: ArrayBuffer, format: MeshFormat): Float32Array | Blob {
+async function parse(buffer: ArrayBuffer, format: MeshFormat): Promise<Float32Array | Blob> {
   switch (format) {
+    case 'step':
+    case 'stp':
+    case 'iges':
+    case 'igs':
+      return readExchange(buffer, format)
+    case 'fcstd':
+    case 'f3d':
+      return readCadPicture(buffer, format)
     case 'sc':
       return readSolidCraft(buffer)
     case 'stl':

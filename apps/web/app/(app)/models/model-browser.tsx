@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { Boxes, ChevronLeft, ChevronRight, HardDrive } from 'lucide-react'
 import { getDb, schema } from '@pb/db'
 import { getSessionUser } from '@pb/auth'
-import { can, listModelPage, listUploadTargets } from '@pb/core'
+import { CadFileFilter } from '../cad/cad-file-filter'
+import { CAD_EXTENSIONS, lookup, can, listModelPage, listUploadTargets } from '@pb/core'
 import { PageHeader } from '@/components/shell/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,9 @@ import { formatDimensions } from '@/components/model/model-card'
 import { SelectableModels } from './selectable-models'
 import { MODELS_PER_PAGE } from './pagination'
 
-export type BrowseProps = { searchParams: Promise<{ after?: string; afterId?: string }> }
+export type BrowseProps = {
+  searchParams: Promise<{ after?: string; afterId?: string; type?: string }>
+}
 
 /** Keyset-paginated by (name, id); see listModelPage for why. */
 export async function ModelBrowser({
@@ -19,8 +22,15 @@ export async function ModelBrowser({
 }: BrowseProps & { section: 'cad' | 'models' }) {
   const isCad = section === 'cad'
   const title = isCad ? 'CAD' : 'Models'
-  const base = isCad ? '/cad' : '/models'
   const params = await searchParams
+  const cadExtension =
+    isCad && typeof params.type === 'string' && CAD_EXTENSIONS.includes(params.type)
+      ? params.type
+      : undefined
+  const base = {
+    pathname: isCad ? '/cad' : '/models',
+    query: cadExtension ? { type: cadExtension } : {},
+  }
   const db = getDb()
 
   const afterName = params.after
@@ -31,15 +41,40 @@ export async function ModelBrowser({
     listModelPage(db, {
       after: afterName && afterId ? { name: afterName, id: afterId } : undefined,
       limit: MODELS_PER_PAGE,
-      filter: { section },
+      filter: { section, cadExtension },
     }),
   ])
   const last = rows[rows.length - 1]
 
-  if (total === 0) {
+  const count = new Intl.NumberFormat('en-GB').format(total)
+  const header = (
+    <PageHeader
+      title={title}
+      description={
+        isCad
+          ? `${count} ${total === 1 ? 'project' : 'projects'}. Projects with printable files also appear in Models.`
+          : total
+            ? `${count} in your library`
+            : undefined
+      }
+      actions={
+        isCad && (
+          <CadFileFilter
+            value={cadExtension ?? ''}
+            options={CAD_EXTENSIONS.map((extension) => ({
+              extension,
+              label: lookup('file.' + extension).label ?? extension,
+            })).sort((a, b) => a.label.localeCompare(b.label, 'en'))}
+          />
+        )
+      }
+    />
+  )
+
+  if (total === 0 && !cadExtension) {
     return (
       <>
-        <PageHeader title={title} />
+        {header}
         <EmptyState
           icon={<HardDrive />}
           title={isCad ? 'No CAD projects yet' : 'Nothing indexed yet'}
@@ -76,26 +111,29 @@ export async function ModelBrowser({
 
   return (
     <>
-      <PageHeader
-        title={title}
-        description={`${new Intl.NumberFormat('en-GB').format(total)} in your library${isCad ? ' � Projects with printable files also appear in Models.' : ''}`}
-      />
+      {header}
 
       {rows.length === 0 ? (
         <EmptyState
           icon={<Boxes />}
-          title="Nothing on this page"
-          description="You have reached the end of the list."
+          title={total === 0 ? `No projects with .${cadExtension} files` : 'Nothing on this page'}
+          description={
+            total === 0
+              ? 'Choose another file type or clear the filter.'
+              : 'You have reached the end of the list.'
+          }
           action={
             <Button asChild variant="secondary">
-              <Link href={base}>Back to the start</Link>
+              <Link href={total === 0 ? '/cad' : base}>
+                {total === 0 ? 'Clear filter' : 'Back to the start'}
+              </Link>
             </Button>
           }
         />
       ) : (
         <>
           <SelectableModels
-            key={afterId ?? 'first'}
+            key={`${cadExtension ?? section}:${afterId ?? 'first'}`}
             permissions={permissions}
             libraries={libraries}
             collections={collections}
@@ -130,7 +168,9 @@ export async function ModelBrowser({
 
             {hasMore && last && (
               <Button asChild variant="secondary" size="sm">
-                <Link href={`${base}?after=${encodeURIComponent(last.name)}&afterId=${last.id}`}>
+                <Link
+                  href={{ ...base, query: { ...base.query, after: last.name, afterId: last.id } }}
+                >
                   Next
                   <ChevronRight />
                 </Link>

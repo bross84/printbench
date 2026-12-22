@@ -8,7 +8,8 @@
 
 [bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.15.0](https://github.com/PrintBench/printbench/releases/tag/v0.15.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
 
-- **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
+- **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models and filter projects by file extension. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
+- **[CAD previews](docs/custom-features.md#cad-previews).** Rotate STEP and IGES models in the browser and see saved images from Fusion 360 and FreeCAD projects. Files stay on your own installation and device.
 - **[SolidCraft viewer](docs/custom-features.md#solidcraft-projects).** Browse native `.sc` projects in CAD. Rotate and zoom the saved 3D preview, view a saved image when available, or select a linked STL or 3MF export.
 - **[Local file recovery](docs/custom-features.md#local-file-recovery).** Remove a model from the index while keeping its files, or opt into local file deletion with a 30-day recycle bin. Restore files from the sidebar. Tags and print history are lost on deletion.
 - **[Custom Docker image](docs/custom-features.md#custom-docker-image).** The web and worker services share a fork-specific image for AMD64 and ARM64. Follow the [quick start](#quick-start) to run this version.

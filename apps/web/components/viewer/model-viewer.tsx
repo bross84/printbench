@@ -333,6 +333,7 @@ export function ModelViewer({
     >
       <canvas
         ref={canvasRef}
+        data-viewer-ready={phase === 'ready' ? '' : undefined}
         className={cn(
           'block size-full',
           phase === 'ready' ? 'cursor-grab active:cursor-grabbing' : 'invisible',
@@ -342,9 +343,19 @@ export function ModelViewer({
       {phase === 'picture' && picture && (
         <figure className="absolute inset-0 flex flex-col items-center p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt={filename} className="min-h-0 flex-1 object-contain" src={picture} />
+          <img
+            alt={filename}
+            onError={() => {
+              setPhase('error')
+              setError('The saved preview image is unreadable.')
+              cleanupRef.current?.()
+            }}
+            className="min-h-0 flex-1 object-contain"
+            src={picture}
+          />
           <figcaption className="text-sm">
-            Saved SolidCraft image · Link an STL or 3MF for an interactive view.
+            Saved {format === 'f3d' ? 'Fusion 360' : format === 'fcstd' ? 'FreeCAD' : 'SolidCraft'}{' '}
+            image · Link an STL or 3MF for an interactive view.
           </figcaption>
         </figure>
       )}

@@ -4,6 +4,8 @@
 
 Open **CAD** to browse SolidCraft (.sc), STEP, IGES, OpenSCAD, Fusion 360 (.f3d), FreeCAD, Blender, Rhino and DXF files. CAD-only projects stay out of **Models**. Projects with both CAD sources and printable models appear in both sections. Both cards open the same project. Search covers both sections.
 
+Use **File type** to show projects containing a specific extension, such as **SolidCraft (.sc)**. Each project appears once, even if several files match. The card shows the matching CAD extension. The filter carries across pages and is saved in the URL. Choose **All file types** to reset it.
+
 To store sources and exports separately, add each folder as a separate library and scan both. Linking files keeps them in place.
 
 1. Open either project. Under **CAD and print files**, choose **Link a CAD file to an STL or 3MF**.
@@ -15,6 +17,15 @@ The link appears on both projects. Select it to open the other project or use th
 ### Upgrading
 
 Apply the database migrations through 0035 before linking files. For a source checkout, run `npm run db:migrate`. Existing indexed files appear in the appropriate sections automatically. Create links explicitly, even if the filenames match.
+
+## CAD previews
+
+Open a CAD project and select the source file in the preview strip. A single file opens automatically within the viewer's size limit.
+
+- **STEP (.step, .stp) and IGES (.iges, .igs).** Drag to orbit and scroll to zoom. The browser converts surfaces to triangles for display. Large assemblies can take time and memory. Drawings made entirely of curves may have no displayable surfaces.
+- **Fusion 360 (.f3d) and FreeCAD (.fcstd).** PrintBench displays a saved PNG when the project includes one. For an interactive view, link a printable export or open a STEP export.
+
+The browser loads [occt-import-js](https://github.com/kovacsv/occt-import-js) and its WebAssembly module from your PrintBench server when opening STEP or IGES. No third-party conversion service is involved. The standard npm development and build commands prepare these assets and their license files under `apps/web/public/cad/dist`. Rebuild the web app after upgrading from source.
 
 ## SolidCraft projects
 

@@ -102,7 +102,7 @@ export function shots(models: Record<string, string>): Shot[] {
     { file: 'guide/models-grid.png', url: '/models' },
     {
       file: 'guide/cad-links.png',
-      url: model('Chess Pawn'),
+      url: model('Plate Export'),
       act: (page) => scrollTo(page, /^CAD and print files/),
     },
     {
@@ -112,7 +112,16 @@ export function shots(models: Record<string, string>): Shot[] {
         await see(page, /triangles$/)
       },
     },
+    {
+      file: 'guide/step-viewer.png',
+      url: model('Plate Export'),
+      act: async (page) => {
+        await click(page, 'Preview plate.step')
+        await see(page, /triangles$/)
+      },
+    },
     { file: 'guide/cad.png', url: '/cad' },
+    { file: 'guide/cad-filter.png', url: '/cad?type=sc' },
     { file: 'guide/model-page.png', url: model('Cable Clips') },
     { file: 'guide/model-gallery.png', url: model('Fidget Gear Set'), height: 930 },
     {
