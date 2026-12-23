@@ -43,9 +43,9 @@ For any CAD format, [link an STL or 3MF](#cad-and-printable-models) to view the 
 
 ## Local file recovery
 
-Choose **Remove → Remove from library** to leave the original files on disk. To delete local files instead, an administrator must first [enable deletion for that library](deployment.md#delete-and-recover-local-model-files). The source deployment's `docker-compose.yml` passes `LIBRARY_DELETE_IDS` to the web service. The quick-start file omits it, so use the source deployment for this setup.
+Choose **Remove â†’ Remove from library** to leave the original files on disk. To delete local files instead, an administrator must first [enable deletion for that library](deployment.md#delete-and-recover-local-model-files). The source deployment's `docker-compose.yml` passes `LIBRARY_DELETE_IDS` to the web service. The quick-start file omits it, so use the source deployment for this setup.
 
-With model deletion permission, choose **Delete → Move to recycle bin** and confirm the model name. Open **Manage → Recycle bin** and select **Restore files** within 30 days. PrintBench restores the files to their original library and queues a scan. Keep the original folder writable and resolve any filename conflicts before retrying.
+With model deletion permission, choose **Delete â†’ Move to recycle bin** and confirm the model name. Open **Manage â†’ Recycle bin** and select **Restore files** within 30 days. PrintBench restores the files to their original library and queues a scan. Keep the original folder writable and resolve any filename conflicts before retrying.
 
 **Recovery covers files only.** Deletion loses tags, collection membership and print history. S3 deletions are permanent and bypass the local recycle bin.
 
@@ -56,6 +56,8 @@ The [image workflow](../.github/workflows/custom-image.yml) runs on pushes to `m
 Use `ghcr.io/bross84/printbench:custom` to follow the latest successful build or `ghcr.io/bross84/printbench:sha-<full-commit-sha>` to pin a particular build. The [quick start](../README.md#quick-start) uses the same image for both services and keeps the upstream nginx image.
 
 ## Updating from upstream
+
+Back up PostgreSQL before upgrading. This fork keeps migration 0035 for CAD links. Upstream v0.16.0 migrations 0035–0039 run here as 0036–0040 with their original SQL and timestamps. Use the fork image for upgrades from this fork. A database already running stock v0.16.0 needs a separate CAD migration because its migration history is newer.
 
 In a clone of this fork, `origin` points to `bross84/printbench` and local `main` tracks `origin/main`. Git remotes are local to each clone. Check `git remote -v` and add the original project once if `upstream` is missing.
 
@@ -79,4 +81,4 @@ git switch -c chore/sync-upstream
 git merge upstream/main
 ```
 
-Resolve conflicts while preserving the fork's changes. Check database migrations, run the [contributor checks](../CONTRIBUTING.md), then push the working branch to `origin`. Set the PR base to **bross84/printbench → main**. Merging that PR publishes a new custom image when the build succeeds.
+Resolve conflicts while preserving the fork's changes. Check database migrations, run the [contributor checks](../CONTRIBUTING.md), then push the working branch to `origin`. Set the PR base to **bross84/printbench â†’ main**. Merging that PR publishes a new custom image when the build succeeds.

@@ -6,7 +6,7 @@
 
 ## What changed in this fork
 
-[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.15.0](https://github.com/PrintBench/printbench/releases/tag/v0.15.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
+[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.16.0](https://github.com/PrintBench/printbench/releases/tag/v0.16.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
 
 - **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models and filter projects by file extension. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
 - **[CAD previews](docs/custom-features.md#cad-previews).** See source thumbnails in the CAD grid. Rotate STEP and IGES models in the browser and see saved images from Fusion 360 and FreeCAD projects. Files stay on your own installation and device.
@@ -54,7 +54,8 @@ See the [upstream PrintBench roadmap](https://printbench.app/roadmap/) for plann
 - **Keep a print log.** Record printer, material, settings, rating and notes, and see a success rate per model.
 - **A print queue for the household.** Paste a list of things people asked for, one per line, and PrintBench links the ones it recognises.
 - **Hand files to your slicer.** Open in Bambu Studio, Creality Print, OrcaSlicer, PrusaSlicer, Cura or Lychee, and send sliced files to OctoPrint, Moonraker or PrusaLink printers.
-- **Follow a Bambu print.** Opt in to Bambu Cloud monitoring in Manage → Printers to see job progress on the Dashboard (beta).
+- **List every printer you own.** Pick from over 300 models or add your own, connected or not, then queue work for them and see what each has printed.
+- **Follow a Bambu print.** Opt in to Bambu Cloud monitoring in Manage â†’ Printers to see job progress on the Dashboard (beta).
 - **Import from model sites.** Paste a MakerWorld, Printables or Thingiverse link, or drop in a 3MF and let its embedded details fill in the blanks.
 - **Send a model from your browser.** The [PrintBench browser clipper](docs/model-imports.md#browser-clipper) imports the current model page into a library you choose.
 - **Share one model by link**, or invite people as viewers, members or admins.
@@ -128,7 +129,7 @@ Security vulnerabilities go through [SECURITY.md](SECURITY.md), privately, rathe
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), © 2026 Owl Media.
+[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), Â© 2026 Owl Media.
 
 You can use, study, modify and share PrintBench. If you distribute a modified version, or run one
 for other people over a network, you must make its source available under the same license.
