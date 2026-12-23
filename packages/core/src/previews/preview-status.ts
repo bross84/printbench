@@ -16,6 +16,7 @@ export const PREVIEW_STATUS_BATCH_SIZE = 200
 export async function modelPreviewStatuses(
   db: Database,
   publicIds: string[],
+  options: { includeCad?: boolean } = {},
 ): Promise<ModelPreviewStatus[]> {
   const ids = [...new Set(publicIds)]
   if (ids.length === 0) return []
@@ -38,7 +39,8 @@ export async function modelPreviewStatuses(
            EXISTS (
              SELECT 1 FROM model_files pending
              WHERE pending.model_id = m.id AND pending.missing_at IS NULL
-               AND pending.previewable AND pending.thumb_state = 'pending'
+               AND (pending.previewable ${options.includeCad ? sql`OR pending.extension IN ${CAD_THUMBNAIL_EXTENSIONS}` : sql``})
+               AND pending.thumb_state = 'pending'
            ) AS pending
     FROM models m
     LEFT JOIN model_files selected

@@ -14,8 +14,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fflate": "^0.8.4",
     "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "fzstd": "0.1.1",
     "sharp": "^0.35.5"
   }
 }

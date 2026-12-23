@@ -46,6 +46,23 @@ describe('modelPreviewStatuses', { tags: ['integration'] }, () => {
     })
   })
 
+  it.each(['step', 'sc'])(
+    'keeps dashboard polling until the %s thumbnail is ready',
+    async (extension) => {
+      await db.execute(
+        sql`UPDATE model_files SET filename=${'part.' + extension},extension=${extension},previewable=false WHERE id=${MESH}`,
+      )
+      const dashboard = () => modelPreviewStatuses(db, [PUBLIC_ID], { includeCad: true })
+      expect(await dashboard()).toMatchObject([{ state: 'pending' }])
+      await db.execute(
+        sql`UPDATE model_files SET thumb_state='ok',thumb_key='cad-image' WHERE id=${MESH}`,
+      )
+      expect(await dashboard()).toMatchObject([
+        { state: 'ready', thumbFileId: MESH, thumbKey: 'cad-image' },
+      ])
+    },
+  )
+
   it('keeps creator artwork authoritative before and after mesh processing', async () => {
     await db.execute(sql`INSERT INTO model_files (id, model_id, filename, extension, category)
       VALUES (${IMAGE}, ${MODEL}, 'cover.png', 'png', 'image')`)

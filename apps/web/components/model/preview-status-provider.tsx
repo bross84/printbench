@@ -32,6 +32,7 @@ export function PreviewStatusProvider({ children }: { children: React.ReactNode 
       isVisible: () => document.visibilityState !== 'hidden',
       fetchStatuses: async (ids, signal) => {
         const query = new URLSearchParams(ids.map((id) => ['id', id]))
+        query.set('cad', '1')
         const response = await fetch(`/api/models/previews?${query}`, { signal, cache: 'no-store' })
         if (response.status === 401 || response.status === 403) return null
         if (!response.ok) throw new Error('Could not read preview status')

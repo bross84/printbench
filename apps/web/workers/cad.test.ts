@@ -1,4 +1,5 @@
 // @covers BROWSE-004
+import { zstdCompressSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import { unzipSync, zipSync } from 'fflate'
 import { expect, it } from 'vitest'
@@ -20,6 +21,22 @@ it.each([
   expect(() => readCadPicture(zipSync({ 'other.png': png }).slice().buffer, format)).toThrow(
     'No saved image',
   )
+})
+
+it('extracts a Fusion preview compressed with ZIP method 93', async () => {
+  const compressed = zstdCompressSync(png)
+  const archive = zipSync(
+    { 'FusionAssetName[Active]/Previews/small.png': compressed },
+    { level: 0 },
+  )
+  const header = new DataView(archive.buffer)
+  const central = header.getUint32(archive.length - 6, true)
+  header.setUint16(8, 93, true)
+  header.setUint16(central + 10, 93, true)
+  header.setUint32(22, png.length, true)
+  header.setUint32(central + 24, png.length, true)
+  const preview = readCadPicture(archive.slice().buffer, 'f3d')
+  expect(new Uint8Array(await preview.arrayBuffer())).toEqual(png)
 })
 
 it.each(['step', 'stp', 'iges', 'igs', 'f3d', 'fcstd'])(

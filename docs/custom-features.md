@@ -22,7 +22,7 @@ Apply the database migrations through 0035 before linking files. For a source ch
 
 CAD cards count only matching CAD files and show their combined size. Mixed projects still appear in both sections. The CAD card opens the matching source and omits print dimensions.
 
-The worker generates grid thumbnails from STEP and IGES surfaces, SolidCraft display data, and saved Fusion 360 and FreeCAD images. Existing pending previews are picked up in background maintenance batches. Rescan the library to queue them sooner. Update both the web and worker containers. Files larger than 64 MiB, unsupported formats and designs without usable preview data may show project artwork or an unavailable preview. You can still open the project.
+The worker generates grid thumbnails from STEP and IGES surfaces, SolidCraft display data, and saved Fusion 360 and FreeCAD images. Existing pending previews are picked up in background maintenance batches. The dashboard follows pending CAD thumbnails until they are ready. Use **Deep scan** to retry failed or skipped CAD thumbnails after upgrading, including Fusion 360 archives with Zstandard-compressed previews. Update both the web and worker containers. Files larger than 64 MiB, unsupported formats and designs without usable preview data may show project artwork or an unavailable preview. You can still open the project.
 
 Open a CAD project and select the source file in the preview strip. A single file opens automatically within the viewer's size limit.
 

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { Database } from '@pb/db'
-import type { UpdateStatus } from '@pb/core'
+import { CAD_THUMBNAIL_EXTENSIONS, type UpdateStatus } from '@pb/core'
 import { activityJobs, JOB } from '@pb/jobs'
 import type { Db as IDatabase } from 'pg-boss'
 
@@ -59,7 +59,7 @@ export async function readActivity(
           bool_or(f.thumb_state = 'failed') AS failed
         FROM models m
         JOIN model_files f ON f.model_id = m.id
-        WHERE m.missing_at IS NULL AND f.missing_at IS NULL AND f.previewable
+        WHERE m.missing_at IS NULL AND f.missing_at IS NULL AND (f.previewable OR f.extension IN ${CAD_THUMBNAIL_EXTENSIONS})
           AND f.thumb_state IN ('pending', 'failed')
         GROUP BY m.id
       ) processing
