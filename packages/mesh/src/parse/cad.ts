@@ -1,4 +1,11 @@
-import { unzipSync } from 'fflate'
+import { Unzip, UnzipPassThrough, unzipSync } from 'fflate'
+import { decompress } from 'fzstd'
+
+// Recent Fusion archives store even the preview PNG using ZIP method 93.
+// Pass only the selected compressed bytes to the bounded Zstandard decoder.
+class ZstdEntry extends UnzipPassThrough {
+  static override compression = 93
+}
 
 type Mesh = { attributes: { position: { array: number[] } }; index: { array: number[] } }
 type Reader = (file: Uint8Array, options: null) => { success: boolean; meshes: Mesh[] }
@@ -41,14 +48,35 @@ export function readCadPicture(buffer: ArrayBuffer, format: 'f3d' | 'fcstd') {
   // Only inflate named previews. Never unpack the design or its attachments.
   let remaining = 8 << 20
   try {
+    const zstd = new Map<string, { size: number; originalSize: number }>()
     const files = unzipSync(new Uint8Array(buffer), {
-      filter: ({ name, originalSize, size }) => {
+      filter: ({ name, originalSize, size, compression }) => {
         if (!pattern.test(name) || originalSize < 24 || originalSize > remaining || size > 8 << 20)
           return false
         remaining -= originalSize
-        return true
+        if (compression === 93) zstd.set(name, { size, originalSize })
+        return compression === 0 || compression === 8
       },
     })
+    if (zstd.size) {
+      const archive = new Unzip((file) => {
+        const entry = zstd.get(file.name)
+        if (!entry || file.compression !== 93 || entry.size > 8 << 20) return
+        zstd.delete(file.name)
+        const bytes = new Uint8Array(entry.size)
+        let filled = 0
+        file.ondata = (error, chunk, final) => {
+          if (error) throw error
+          bytes.set(chunk, filled)
+          filled += chunk.length
+          if (final && filled === bytes.length)
+            files[file.name] = decompress(bytes, new Uint8Array(entry.originalSize)).slice()
+        }
+        file.start()
+      })
+      archive.register(ZstdEntry)
+      archive.push(new Uint8Array(buffer), true)
+    }
     let best: Uint8Array | undefined,
       area = 0
     for (const png of Object.values(files)) {

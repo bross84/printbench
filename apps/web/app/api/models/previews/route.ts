@@ -10,7 +10,8 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: 'Not permitted' }, { status: 403 })
   }
 
-  const ids = new URL(request.url).searchParams.getAll('id')
+  const params = new URL(request.url).searchParams
+  const ids = params.getAll('id')
   if (
     ids.length === 0 ||
     ids.length > PREVIEW_STATUS_BATCH_SIZE ||
@@ -19,6 +20,9 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: 'Supply between 1 and 200 valid model IDs' }, { status: 400 })
   }
 
-  const previews = await modelPreviewStatuses(getDb(), ids)
+  const previews =
+    params.get('cad') === '1'
+      ? await modelPreviewStatuses(getDb(), ids, { includeCad: true })
+      : await modelPreviewStatuses(getDb(), ids)
   return Response.json({ previews }, { headers: { 'cache-control': 'private, no-store' } })
 }

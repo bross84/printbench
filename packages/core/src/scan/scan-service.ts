@@ -453,6 +453,14 @@ export async function scanLibraryUnderLock(
      * interrupted scan is picked up too.
      */
     if (options.onDerivedWork) {
+      // A deep scan can recover an unchanged CAD file after a decoder upgrade.
+      // Routine fast scans leave failed files alone.
+      if (mode === 'deep') {
+        await db.execute(sql`UPDATE model_files f SET thumb_state='pending',thumb_error=NULL
+          FROM models m WHERE m.id=f.model_id AND m.library_id=${library.id}
+          AND m.missing_at IS NULL AND f.missing_at IS NULL
+          AND f.extension IN ${CAD_THUMBNAIL_EXTENSIONS} AND f.thumb_state IN ('failed','skipped')`)
+      }
       const pending = await db.execute<{ id: string }>(sql`
         SELECT f.id FROM model_files f
         JOIN models m ON m.id = f.model_id
