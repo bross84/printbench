@@ -42,6 +42,7 @@ export interface WalkOptions {
   maxDepth?: number
   /** Abort a scan that is clearly wrong rather than churning for hours. */
   maxEntries?: number
+  onFile?: (count: number) => Promise<void> | undefined
   signal?: AbortSignal
 }
 
@@ -157,6 +158,8 @@ export async function walkLibrary(
       if (!sidecar && !isIndexable(entry.path)) continue
       if (!sidecar) {
         stats.filesSeen++
+        const checkpoint = options.onFile?.(stats.filesSeen)
+        if (checkpoint) await checkpoint
         if (!unchanged) stats.filesStatted++
       }
       node.files.push({

@@ -1,5 +1,17 @@
 # Custom features in this fork
 
+## Live scan status
+
+Open **Manage → Libraries** and choose **Scan** or **Deep scan**. Each card updates automatically, including after you leave and return.
+
+- **Scan queued** means the worker has yet to start or is waiting to retry. If the message persists, check `docker compose logs --tail=50 worker`.
+- **Scanning** shows files seen and models processed. The worker walks the folders before processing models, so the model count can stay at zero at first. Short scans can go straight to completion between updates.
+- **Completed** shows the scan duration, finish time, files seen and models added, updated or missing.
+- **Rendering** counts pending file previews across that library, including earlier work. Rendering can continue after indexing finishes. Failed previews are counted separately.
+- **Scan failed** shows the recorded reason when available. A safety stop keeps the existing index intact. Check the drive or network mount before confirming any deletions.
+
+Update both the web and worker containers for live counts. No database migration is needed for this feature.
+
 ## CAD and printable models
 
 Open **CAD** to browse SolidCraft (.sc), STEP, IGES, OpenSCAD, Fusion 360 (.f3d), FreeCAD, Blender, Rhino and DXF files. CAD-only projects stay out of **Models**. Projects with both CAD sources and printable models appear in both sections. Both cards open the same project. Search covers both sections.

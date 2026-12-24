@@ -16,6 +16,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ScanMonitor, ScanStatus } from './scan-monitor'
 import { ScanButton } from './scan-button'
 import { SchedulePicker } from './schedule-picker'
 import { RemovedModels } from './removed-models'
@@ -47,7 +48,7 @@ export default async function LibrariesPage() {
   const libraries = await listLibraryOverview(db)
 
   return (
-    <>
+    <ScanMonitor>
       <PageHeader
         title="Libraries"
         description="Folders PrintBench indexes. Your files are never moved or renamed."
@@ -179,29 +180,18 @@ export default async function LibrariesPage() {
                       </p>
                     )}
 
-                    {run && (
-                      <p
-                        className={
-                          aborted
-                            ? 'mt-2 text-sm text-[var(--color-danger)]'
-                            : 'mt-2 text-xs text-[var(--color-ink-faint)]'
-                        }
-                      >
-                        {aborted ? (
-                          <>
-                            Last scan was stopped for safety ({run.abortReason?.replace(/_/g, ' ')}
-                            ). Nothing was removed from the index.
-                          </>
-                        ) : (
-                          <>
-                            Last {run.mode} scan{' '}
-                            {run.finishedAt ? DATE.format(run.finishedAt) : 'in progress'}
-                            {run.modelsCreated > 0 && ` · ${run.modelsCreated} added`}
-                            {run.modelsMissing > 0 && ` · ${run.modelsMissing} missing`}
-                          </>
-                        )}
-                      </p>
-                    )}
+                    <ScanStatus
+                      libraryId={library.id}
+                      fallback={
+                        run
+                          ? aborted
+                            ? 'Last scan was stopped for safety. Nothing was removed from the index.'
+                            : run.finishedAt
+                              ? `Last ${run.mode} scan ${DATE.format(run.finishedAt)}`
+                              : 'Checking scan progress…'
+                          : null
+                      }
+                    />
                   </div>
 
                   {library.removalMode ? (
@@ -256,6 +246,6 @@ export default async function LibrariesPage() {
           excludedAt: entry.excludedAt.toISOString(),
         }))}
       />
-    </>
+    </ScanMonitor>
   )
 }

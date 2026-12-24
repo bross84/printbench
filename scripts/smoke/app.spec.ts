@@ -183,6 +183,9 @@ f 4 1 5
     await expect
       .poll(async () => (await indexed(scanId))?.thumb_state, { timeout: 60_000 })
       .toBe('ok')
+    // Fast scans can finish between polls. The card must settle without a reload.
+    await expect(scanCard).toContainText(/Deep scan completed in .*files seen/, { timeout: 15_000 })
+    await expect(scanCard).not.toContainText('Scan queued')
     const scanned = (await indexed(scanId))!
     await page.goto(`/models/${scanned.public_id}`)
     await expect(page.getByRole('heading', { name: 'Smoke Model', exact: true })).toBeVisible()
