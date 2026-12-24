@@ -199,10 +199,31 @@ export async function scanLibraryUnderLock(
     // ---- Walk --------------------------------------------------------------
     options.onProgress?.({ phase: 'walking' })
     const known = await loadFingerprints(db, library.id)
-    const walk = await walkLibrary(storage, { mode, known, signal: options.signal })
+    // Keep long scans visible without writing a row per file or model.
+    let nextUpdate = Date.now() + 1000
+    function checkpoint(filesSeen: number, force = false) {
+      if (!force && Date.now() < nextUpdate) return
+      nextUpdate = Date.now() + 1000
+      return db
+        .update(schema.scanRuns)
+        .set({
+          filesSeen,
+          modelsCreated: outcome.modelsCreated,
+          modelsUpdated: outcome.modelsUpdated,
+        })
+        .where(eq(schema.scanRuns.id, scanRunId))
+        .execute()
+    }
+    const walk = await walkLibrary(storage, {
+      mode,
+      known,
+      signal: options.signal,
+      onFile: (count) => checkpoint(count)?.then(() => undefined),
+    })
 
     outcome.dirsWalked = walk.stats.dirsWalked
     outcome.filesSeen = walk.stats.filesSeen
+    await checkpoint(outcome.filesSeen, true)
     outcome.errors = walk.stats.errors
 
     /*
@@ -416,6 +437,7 @@ export async function scanLibraryUnderLock(
       } else {
         outcome.modelsUpdated++
       }
+      await checkpoint(outcome.filesSeen)
 
       /*
        * New models always restore metadata from their sidecar so the database

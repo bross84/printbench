@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm'
 import { createDb } from '@pb/db'
 import { activityJobs, JOB, JobQueue } from '@pb/jobs'
 import type { UpdateStatus } from '@pb/core'
+import { libraryScans } from './library-scans'
 import { UPDATE_ACTIVITY_ID, readActivity, updateActivity } from './activity'
 
 const UPDATE: UpdateStatus = {
@@ -143,6 +144,39 @@ describe('activity database snapshot', { tags: ['integration'] }, () => {
     expect(
       (await readActivity(database.db, queueDb, true, [id])).find((row) => row.id === id),
     ).toMatchObject({ state: 'failed', label: 'Background task status is no longer available' })
+  })
+
+  it('tracks a queued library through indexing and pending CAD previews to completion', async () => {
+    const read = async () =>
+      (await libraryScans(database.db, queueDb)).find((s) => s.libraryId === LIBRARY)
+    await database.db.execute(
+      sql`UPDATE model_files SET previewable=false, extension='step', thumb_state='pending' WHERE id=${FILE}`,
+    )
+    const id = (await queue.send(JOB.libraryScan, {
+      libraryId: LIBRARY,
+      mode: 'deep',
+      force: false,
+    }))!
+    jobIds.push(id)
+    expect(await read()).toMatchObject({ status: 'queued' })
+    await database.pool.query(
+      "UPDATE pgboss.job SET state='active', started_on=now() - interval '2 seconds' WHERE id=$1",
+      [id],
+    )
+    await database.db
+      .execute(sql`INSERT INTO scan_runs (library_id,status,mode,started_at,files_seen,models_updated)
+      VALUES (${LIBRARY}, 'running','deep',now(),433,210)`)
+    expect(await read()).toMatchObject({ status: 'running', files: 433, updated: 210 })
+    await database.pool.query(
+      "UPDATE pgboss.job SET state='completed', completed_on=now() WHERE id=$1",
+      [id],
+    )
+    await database.db.execute(
+      sql`UPDATE scan_runs SET status='succeeded', finished_at=now() WHERE library_id=${LIBRARY}`,
+    )
+    expect(await read()).toMatchObject({ status: 'succeeded', pending: 1 })
+    await database.db.execute(sql`UPDATE model_files SET thumb_state='ok' WHERE id=${FILE}`)
+    expect(await read()).toMatchObject({ status: 'succeeded', pending: 0 })
   })
 
   it('reports a refused scan as needing attention even though its queue job completed', async () => {

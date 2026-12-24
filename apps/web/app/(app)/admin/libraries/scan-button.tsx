@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useLibraryScan } from './scan-monitor'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { triggerScan } from './actions'
@@ -13,8 +13,9 @@ export function ScanButton({
   libraryId: string
   needsConfirmation?: boolean
 }) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { scan, refresh } = useLibraryScan(libraryId)
+  const [submitting, startTransition] = useTransition()
+  const pending = submitting || scan?.status === 'queued' || scan?.status === 'running'
   const [message, setMessage] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [confirmingRestore, setConfirmingRestore] = useState(false)
@@ -31,10 +32,8 @@ export function ScanButton({
     setConfirmingRestore(false)
     startTransition(async () => {
       const result = await triggerScan(libraryId, options)
-      setMessage(result.ok ? 'Scan queued' : result.error)
-      // Nothing changed on failure, and a refresh can replace the page (a
-      // revoked role, say) before the error has been read.
-      if (result.ok) router.refresh()
+      if (result.ok) refresh(libraryId)
+      else setMessage(result.error)
     })
   }
 
@@ -43,7 +42,7 @@ export function ScanButton({
    * Re-running normally would just abort again, so the only way forward is an
    * explicit confirmation — deliberately a two-step, destructive-looking action.
    */
-  if (needsConfirmation) {
+  if (scan ? scan.status === 'aborted' : needsConfirmation) {
     return (
       <div className="flex flex-col items-end gap-2">
         {confirming ? (
@@ -72,7 +71,12 @@ export function ScanButton({
               <RefreshCw className={pending ? 'animate-spin' : undefined} />
               Retry scan
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setConfirming(true)}
+            >
               <AlertTriangle />
               Confirm deletion
             </Button>
