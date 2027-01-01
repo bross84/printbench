@@ -15,6 +15,14 @@ import {
   type SidecarContent,
 } from '../sidecar/sidecar'
 import { createStorageAdapter } from '../storage/factory'
+import {
+  remixSourcesForSidecar,
+  remixSourcesSchema,
+  renameRemixSource,
+  replaceRemixSources,
+  resolveRemixSources,
+  type RemixSourceInput,
+} from './remix-service'
 import { resolveLibraryLocation } from './s3-connection-service'
 
 /**
@@ -39,6 +47,8 @@ export interface ModelPatch {
   tags?: string[]
   /** Full replacement set of external links, preserved in display order. */
   links?: { title?: string | null; url: string }[]
+  /** Full replacement set of the models this one is a remix of. */
+  remixOf?: RemixSourceInput[]
   previewFileId?: string | null
 }
 
@@ -218,7 +228,37 @@ export async function updateModel(
     }
   }
 
+  let remixSources: Awaited<ReturnType<typeof resolveRemixSources>>['resolved'] | undefined
+  if (patch.remixOf !== undefined) {
+    const parsed = remixSourcesSchema.safeParse(patch.remixOf)
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]!.message, sidecarWritten: false }
+    }
+    const { resolved, missing } = await resolveRemixSources(db, parsed.data)
+    if (missing > 0) {
+      return {
+        ok: false,
+        error: 'A model this is a remix of no longer exists.',
+        sidecarWritten: false,
+      }
+    }
+    if (resolved.some((source) => source.sourceModelId === modelId)) {
+      return { ok: false, error: 'A model cannot be a remix of itself.', sidecarWritten: false }
+    }
+    remixSources = resolved
+  }
+
   await db.update(schema.models).set(updates).where(eq(schema.models.id, modelId))
+  if (updates.name) await renameRemixSource(db, modelId, updates.name)
+  if (remixSources) await replaceRemixSources(db, modelId, remixSources)
+
+  // The latest choice wins: a photo chosen earlier would otherwise hide this file.
+  if (patch.previewFileId !== undefined) {
+    await db
+      .update(schema.modelPhotos)
+      .set({ isCover: false })
+      .where(eq(schema.modelPhotos.modelId, modelId))
+  }
 
   if (patch.tags !== undefined) {
     await setModelTags(db, modelId, patch.tags)
@@ -266,11 +306,12 @@ export async function updateModel(
   return { ok: true, sidecarWritten, creatorCreated }
 }
 
-/** Replaces a model's tags, creating any that do not exist. */
+/* Enrichment can add provider tags without replacing upload selections. */
 export async function setModelTags(
   db: Database,
   modelId: string,
   names: string[],
+  mode: 'replace' | 'add' = 'replace',
 ): Promise<string[]> {
   const cleaned = [
     ...new Set(
@@ -281,7 +322,9 @@ export async function setModelTags(
     ),
   ]
 
-  await db.delete(schema.modelTags).where(eq(schema.modelTags.modelId, modelId))
+  if (mode === 'replace') {
+    await db.delete(schema.modelTags).where(eq(schema.modelTags.modelId, modelId))
+  }
   if (cleaned.length === 0) return []
 
   const ids: string[] = []
@@ -478,6 +521,7 @@ export async function buildSidecarContent(db: Database, modelId: string): Promis
       url: link.url,
       ...(link.title ? { title: link.title } : {}),
     })),
+    remixOf: await remixSourcesForSidecar(db, modelId),
     previewFile: row.preview_file,
   }
 }
@@ -493,13 +537,16 @@ export async function bulkUpdateModels(
   db: Database,
   modelIds: string[],
   patch: { addTags?: string[]; creator?: string | null; license?: string | null },
+  options: { upload?: boolean } = {},
 ): Promise<{ updated: number }> {
   if (modelIds.length === 0) return { updated: 0 }
   const ids = modelIds.slice(0, 1000)
-  await db
-    .update(schema.models)
-    .set({ embeddedMetadataState: 'done' })
-    .where(inArray(schema.models.id, ids))
+  // Uploads still need 3MF analysis. The caller syncs sidecars after commit.
+  if (!options.upload)
+    await db
+      .update(schema.models)
+      .set({ embeddedMetadataState: 'done' })
+      .where(inArray(schema.models.id, ids))
 
   if (patch.creator !== undefined) {
     const creatorId = await resolveCreator(db, patch.creator)
@@ -518,6 +565,17 @@ export async function bulkUpdateModels(
   }
 
   if (patch.addTags?.length) {
+    if (options.upload) {
+      // Claim the same row that analysis locks before inserting any tags.
+      // Existing authoritative tags must never become eligible for enrichment.
+      await db.execute(sql`
+        UPDATE models m SET embedded_metadata_state = 'pending_upload_tags'
+        WHERE m.id = ANY(${sql.param(ids)}::uuid[]) AND m.embedded_metadata_state = 'pending'
+          AND NOT EXISTS (SELECT 1 FROM model_tags WHERE model_id = m.id)
+          AND EXISTS (SELECT 1 FROM model_files WHERE model_id = m.id
+            AND lower(extension) = '3mf' AND missing_at IS NULL)
+      `)
+    }
     const tagIds: string[] = []
     for (const name of patch.addTags.map((t) => t.trim()).filter(Boolean)) {
       tagIds.push(await resolveTag(db, name))
@@ -536,7 +594,7 @@ export async function bulkUpdateModels(
   }
 
   await refreshModelSearchVectors(db, ids)
-  for (const id of ids) await syncSidecar(db, id)
+  if (!options.upload) for (const id of ids) await syncSidecar(db, id)
 
   return { updated: ids.length }
 }

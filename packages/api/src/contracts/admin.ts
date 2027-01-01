@@ -117,6 +117,7 @@ export const updateSettings = defineContract({
     'Only the settings sent change. Every value is checked before any is saved, so one bad ' +
     'value changes nothing. Returns the settings in force afterwards.',
   access: { scope: 'settings:write', action: 'settings:manage' },
+  bodyExample: { updateChecks: true },
   body: settingsSchema.partial(),
   response: settingsSchema,
   audited: true,
@@ -148,6 +149,7 @@ export const problemKinds = allOf<ProblemKind>()([
   'no_tags',
   'nested_model',
   'unparseable',
+  'duplicate_model',
 ])
 export const problemSeverities = allOf<ProblemSeverity>()(['info', 'warning', 'danger'])
 
@@ -220,6 +222,7 @@ export const ignoreProblems = defineContract({
     'Send `ids`, or `kind` to ignore every open problem of that kind in every library. ' +
     'Ignored problems stay out of the list until un-ignored.',
   access: healthWrite,
+  bodyExample: { ids: ['8f14e45f-ceea-467f-a8d4-3c2b1a0f9e87'] },
   body: z.union([problemIds, z.object({ kind: z.enum(problemKinds) })]),
   response: changed,
   audited: true,
@@ -232,6 +235,7 @@ export const unignoreProblems = defineContract({
   tag: 'Health',
   summary: 'Stop ignoring problems',
   access: healthWrite,
+  bodyExample: { ids: ['8f14e45f-ceea-467f-a8d4-3c2b1a0f9e87'] },
   body: problemIds,
   response: changed,
   audited: true,
@@ -247,6 +251,7 @@ export const resolveProblems = defineContract({
     'For problems fixed outside PrintBench. One still true is raised again by the next ' +
     'health check.',
   access: healthWrite,
+  bodyExample: { ids: ['8f14e45f-ceea-467f-a8d4-3c2b1a0f9e87'] },
   body: problemIds,
   response: changed,
   audited: true,

@@ -6,9 +6,11 @@
  * database column names; presentation is the caller's job.
  */
 
-import { eq, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 import { schema, type Database } from '@pb/db'
 import { CAD_EXTENSIONS, CAD_THUMBNAIL_EXTENSIONS } from '../library/media-types'
+import { quickSearch } from '../search/search-service'
+import { listRemixSources, listRemixesOf, type RemixSource } from './remix-service'
 import { modelFormatSql, modelGeometrySql, modelThumbnailSql } from './model-format'
 
 export type ModelListRow = {
@@ -24,6 +26,8 @@ export type ModelListRow = {
   is_package: boolean
   cad_file_id?: string | null
   preview_extension: string | null
+  /** The photo someone chose as the thumbnail. It beats both files below. */
+  preview_photo_id: string | null
   preview_image_file_id: string | null
   thumb_file_id: string | null
   thumb_key: string | null
@@ -79,11 +83,11 @@ export async function listModelPage(
   const cardFields = isCad
     ? sql`
     source.file_count,source.total_size,source.extension AS preview_extension,
-    source.id AS cad_file_id,
+    source.id AS cad_file_id, NULL::uuid AS preview_photo_id,
     CASE WHEN source.thumb_state='ok' THEN source.id END AS thumb_file_id,
     source.thumb_key, NULL AS bbox_x,NULL AS bbox_y,NULL AS bbox_z,
     CASE WHEN source.thumb_state <> 'ok' AND f.category='image' THEN f.id END AS preview_image_file_id`
-    : sql`m.file_count,m.total_size,
+    : sql`m.file_count,m.total_size,cover.id AS preview_photo_id,
     ${modelFormatSql(sql`m.id`, sql`m.preview_file_id`)} AS preview_extension,
     thumb.id AS thumb_file_id,thumb.thumb_key,geometry.bbox_x,geometry.bbox_y,geometry.bbox_z,
     CASE WHEN f.category='image' THEN f.id END AS preview_image_file_id`
@@ -96,7 +100,8 @@ export async function listModelPage(
       cf.size DESC,cf.filename COLLATE "C",cf.id LIMIT 1
     ) source ON true`
     : sql`LEFT JOIN LATERAL (${modelGeometrySql(sql`m.id`, sql`m.preview_file_id`)}) geometry ON true
-    LEFT JOIN LATERAL (${modelThumbnailSql(sql`m.id`, sql`m.preview_file_id`)}) thumb ON true`
+    LEFT JOIN LATERAL (${modelThumbnailSql(sql`m.id`, sql`m.preview_file_id`)}) thumb ON true
+    LEFT JOIN model_photos cover ON cover.model_id = m.id AND cover.is_cover`
   const printable = sql`EXISTS (SELECT 1 FROM model_files pf
     WHERE pf.model_id = m.id AND pf.missing_at IS NULL
       AND pf.category IN ('model', 'slicer') AND pf.extension NOT IN ${CAD_EXTENSIONS})`
@@ -214,6 +219,10 @@ export interface ModelDetail {
   parentPackage: { public_id: string; name: string } | undefined
   files: ModelFileRow[]
   links: ModelLinkRow[]
+  /** What this model was made from. */
+  remixOf: RemixSource[]
+  /** Models here that were made from this one. */
+  remixes: { publicId: string; name: string }[]
   creator: string | null
   creatorId: string | null
   tags: string[]
@@ -321,8 +330,57 @@ export async function getModelDetail(db: Database, publicId: string): Promise<Mo
     parentPackage,
     files: files.rows,
     links: links.rows,
+    remixOf: await listRemixSources(db, model.id),
+    remixes: await listRemixesOf(db, model.id),
     creator: meta.rows[0]?.creator ?? null,
     creatorId: meta.rows[0]?.creator_id ?? null,
     tags: meta.rows[0]?.tags ?? [],
   }
+}
+
+/** A model offered in a picker, with enough to tell it from another of the same name. */
+export interface ModelChoice {
+  publicId: string
+  name: string
+  libraryName: string
+  path: string
+}
+
+/** Models to pick from: a search, or the newest when nothing is typed. */
+export async function listModelChoices(
+  db: Database,
+  query: string,
+  where: SQL | undefined,
+): Promise<ModelChoice[]> {
+  const typed = query.trim() !== ''
+  const hits = typed
+    ? (await quickSearch(db, query, 40)).filter((hit) => hit.kind === 'model').map((hit) => hit.id)
+    : []
+  if (typed && hits.length === 0) return []
+
+  const rows = await db
+    .select({
+      id: schema.models.id,
+      publicId: schema.models.publicId,
+      name: schema.models.name,
+      libraryName: schema.libraries.name,
+      path: schema.models.path,
+    })
+    .from(schema.models)
+    .innerJoin(schema.libraries, eq(schema.libraries.id, schema.models.libraryId))
+    .where(
+      and(
+        isNull(schema.models.missingAt),
+        typed ? inArray(schema.models.id, hits) : undefined,
+        where,
+      ),
+    )
+    .orderBy(desc(schema.models.createdAt), schema.models.name)
+    .limit(typed ? 40 : 8)
+
+  // The search's own ranking, which the IN above does not keep.
+  if (typed) rows.sort((a, b) => hits.indexOf(a.id) - hits.indexOf(b.id))
+  return rows
+    .slice(0, 8)
+    .map(({ publicId, name, libraryName, path }) => ({ publicId, name, libraryName, path }))
 }

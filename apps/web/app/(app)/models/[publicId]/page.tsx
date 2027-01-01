@@ -1,9 +1,20 @@
 import { CadLinks } from './cad-links'
+import { Fragment } from 'react'
 import Link from 'next/link'
 import type { Route } from 'next'
 import { notFound } from 'next/navigation'
 import { headers } from 'next/headers'
-import { Box, Boxes, FileStack, FolderOpen, HardDrive, Layers, Package } from 'lucide-react'
+import {
+  Box,
+  Boxes,
+  FilePlus,
+  FileStack,
+  FolderOpen,
+  GitFork,
+  HardDrive,
+  Layers,
+  Package,
+} from 'lucide-react'
 import { getDb } from '@pb/db'
 import { getSessionUser } from '@pb/auth'
 import {
@@ -32,6 +43,7 @@ import {
   MAX_PHOTOS_PER_MODEL,
 } from '@pb/core'
 import { PageHeader } from '@/components/shell/page-header'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { formatBytes, formatDimensions } from '@/components/model/model-card'
@@ -49,6 +61,7 @@ import {
 import { ShareButton } from './share-button'
 import { ModelRemovalActions } from './delete-button'
 import { MoveButton } from './move-button'
+import { MergeButton } from './merge-button'
 import { LikeButton } from './like-button'
 import { CollectionPicker } from './collection-picker'
 import { QueueButton } from './queue-button'
@@ -86,6 +99,7 @@ export default async function ModelPage({
   const detail = await getModelDetail(db, publicId)
   if (!detail) notFound()
   const { model, packageChildren, parentPackage, files, links, creator, creatorId, tags } = detail
+  const { remixOf, remixes } = detail
 
   // The editor enforces a single Original model page link, but imported or
   // hand-edited sidecars can contain duplicates. Treat only the first matching
@@ -198,6 +212,7 @@ export default async function ModelPage({
   const photoViews = photos.map((photo) => ({
     id: photo.id,
     caption: photo.caption,
+    isCover: photo.isCover,
     printRunId: photo.printRunId,
     uploaderName: photo.uploaderName,
     width: photo.width,
@@ -236,8 +251,10 @@ export default async function ModelPage({
       },
     })
   }
+  const coverPhoto = photos.find((photo) => photo.isCover)
   for (const photo of photos) {
-    previews.push({
+    // The thumbnail opens first here too, so the page matches the card that led to it.
+    previews[photo.isCover && !cadFile ? 'unshift' : 'push']({
       id: photo.id,
       label: photo.caption || 'Print photo',
       thumbnail: `/api/photos/${photo.id}/thumb`,
@@ -322,6 +339,40 @@ export default async function ModelPage({
 
       <PageHeader
         title={model.name}
+        description={
+          remixOf.length > 0 && (
+            <span className="flex items-start gap-1.5">
+              <GitFork aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <span className="min-w-0 break-words">
+                Remix of{' '}
+                {remixOf.map((original, index) => (
+                  <Fragment key={original.publicId ?? original.url ?? original.name}>
+                    {index > 0 && ', '}
+                    {original.publicId ? (
+                      <Link
+                        href={`/models/${original.publicId}` as Route}
+                        className="text-[var(--color-accent)] hover:underline"
+                      >
+                        {original.name}
+                      </Link>
+                    ) : original.url ? (
+                      <a
+                        href={original.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[var(--color-accent)] hover:underline"
+                      >
+                        {original.name}
+                      </a>
+                    ) : (
+                      original.name
+                    )}
+                  </Fragment>
+                ))}
+              </span>
+            </span>
+          )
+        }
         actions={
           model.missing_at ? (
             <Badge tone="danger">Missing from disk</Badge>
@@ -360,6 +411,19 @@ export default async function ModelPage({
                   shareUrl={model.share_token ? `${appOrigin}/share/${model.share_token}` : null}
                 />
               )}
+              {canEdit && !model.is_package && model.library_writable && (
+                <>
+                  {can(policyUser, 'file:upload') && (
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={`/upload?model=${model.public_id}` as Route}>
+                        <FilePlus />
+                        Add files
+                      </Link>
+                    </Button>
+                  )}
+                  <MergeButton publicId={model.public_id} name={model.name} />
+                </>
+              )}
               {canEdit && !model.is_package && (
                 <MoveButton
                   publicId={model.public_id}
@@ -397,6 +461,11 @@ export default async function ModelPage({
                     title: link.title,
                     url: link.url,
                   })),
+                  remixOf: remixOf.map((original) => ({
+                    publicId: original.publicId ?? undefined,
+                    name: original.name,
+                    url: original.url ?? undefined,
+                  })),
                 }}
               />
               <OpenInSlicer files={slicerFiles} label="Open in slicer" variant="secondary" />
@@ -430,7 +499,7 @@ export default async function ModelPage({
       <div className="grid gap-6 lg:grid-cols-[1fr_260px]">
         <div className="min-w-0 space-y-6">
           <ModelPreview
-            key={cadFile?.id ?? model.public_id}
+            key={`${cadFile?.id ?? model.public_id}:${coverPhoto?.id ?? ''}`}
             name={model.name}
             items={previews}
             maxBytes={settings.viewerMaxBytes}
@@ -560,6 +629,7 @@ export default async function ModelPage({
             photos={photoViews}
             prints={notePrintOptions}
             canUpload={can(policyUser, 'photo:create')}
+            canChooseThumbnail={canEdit}
             full={photos.length >= MAX_PHOTOS_PER_MODEL}
           />
 
@@ -774,6 +844,27 @@ export default async function ModelPage({
               )}
             </CardContent>
           </Card>
+
+          {remixes.length > 0 && (
+            <Card>
+              <CardContent className="space-y-3 p-4 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-faint)]">
+                  Remixes
+                </p>
+                <div className="space-y-2">
+                  {remixes.map((remix) => (
+                    <Link
+                      key={remix.publicId}
+                      href={`/models/${remix.publicId}` as Route}
+                      className="block break-words text-[var(--color-accent)] hover:underline"
+                    >
+                      {remix.name}
+                    </Link>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {additionalLinks.length > 0 && (
             <Card>

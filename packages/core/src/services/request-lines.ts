@@ -15,6 +15,12 @@ export type PrintRequestStatus =
   'requested' | 'printing' | 'done' | 'cancelled' | 'failed' | 'reprint'
 export type PrintRequestPriority = 'low' | 'normal' | 'high'
 
+/**
+ * What a request no longer agrees with its Shopify order about: nothing is
+ * wanted any more, it has already been sent, or a different number is wanted.
+ */
+export type ShopifyChange = 'cancelled' | 'fulfilled' | 'quantity'
+
 export const REQUEST_STATUSES: readonly PrintRequestStatus[] = [
   'requested',
   'printing',
@@ -116,4 +122,41 @@ export function parseRequestLines(text: string): ParsedRequestLine[] {
 export function clampQuantity(value: number): number {
   if (!Number.isFinite(value)) return 1
   return Math.min(Math.max(Math.trunc(value), 1), MAX_QUANTITY)
+}
+
+/**
+ * Names to offer for what has been typed so far, in the order given.
+ *
+ * Names containing it come first, then ones a slip or two away. Those matter
+ * most: "Haley" is not found in "Hayley", and a list that goes empty there is
+ * how one person ends up on it twice.
+ */
+export function matchNames(names: readonly string[], typed: string): string[] {
+  const wanted = typed.trim().toLowerCase()
+  if (!wanted) return [...names]
+  // Nearly every short name is one letter from another, so those have to match.
+  const slips = wanted.length < 4 ? 0 : wanted.length < 8 ? 1 : 2
+
+  const containing: string[] = []
+  const close: string[] = []
+  for (const name of names) {
+    const lower = name.toLowerCase()
+    if (lower.includes(wanted)) containing.push(name)
+    else if (slips > 0 && slipsFromStart(wanted, lower) <= slips) close.push(name)
+  }
+  return [...containing, ...close]
+}
+
+/** Edit distance from `typed` to whichever beginning of `name` is nearest, as it may be half typed. */
+function slipsFromStart(typed: string, name: string): number {
+  let row = Array.from({ length: name.length + 1 }, (_, column) => column)
+  for (let i = 1; i <= typed.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= name.length; j++) {
+      const swap = row[j - 1]! + (typed[i - 1] === name[j - 1] ? 0 : 1)
+      next.push(Math.min(swap, row[j]! + 1, next[j - 1]! + 1))
+    }
+    row = next
+  }
+  return Math.min(...row)
 }

@@ -15,11 +15,11 @@
     "core/makerworld-network",
     "core/photo-store",
     "core/policy",
-    "core/printables",
     "core/s3-adapter",
     "core/scan-lock",
     "core/schedule",
     "core/security",
+    "core/shopify-api",
     "core/slicer-metadata",
     "core/source-network",
     "core/storage-factory",
@@ -281,6 +281,14 @@
       "source": "guide/models.md"
     },
     {
+      "id": "BROWSE-006",
+      "title": "I choose one of a model's photos as its thumbnail, or go back to the default",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/models.md"
+    },
+    {
       "id": "BROWSE-004",
       "title": "I rotate a model in the 3D viewer and thumbnails reflect the real geometry",
       "persona": "viewer",
@@ -361,8 +369,32 @@
       "source": "guide/uploading.md"
     },
     {
+      "id": "UPLOAD-005",
+      "title": "I add another file to a model I already have and it stays one model",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/uploading.md"
+    },
+    {
+      "id": "MERGE-001",
+      "title": "I merge two models into one and keep the tags, notes and prints of both",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/models.md"
+    },
+    {
+      "id": "REMIX-001",
+      "title": "I say what my model is a remix of, and each model's page links to the other",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/models.md"
+    },
+    {
       "id": "IMPORT-001",
-      "title": "I paste a MakerWorld, Printables or Thingiverse link and the model is imported with attribution",
+      "title": "I paste a MakerWorld or Thingiverse link and the model is imported with attribution",
       "persona": "member",
       "tier": "nightly",
       "deployments": ["compose"],
@@ -379,6 +411,14 @@
     {
       "id": "IMPORT-003",
       "title": "I send a model to PrintBench from the browser clipper",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/imports.md"
+    },
+    {
+      "id": "IMPORT-004",
+      "title": "I clip several models in a row and the clipper shows what became of each",
       "persona": "member",
       "tier": "nightly",
       "deployments": ["compose"],
@@ -441,6 +481,14 @@
       "source": "guide/slicers-and-printers.md"
     },
     {
+      "id": "SLICER-002",
+      "title": "I choose the slicers I use and Open in slicer offers only those",
+      "persona": "viewer",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/slicers-and-printers.md"
+    },
+    {
       "id": "PRINTER-001",
       "title": "I add a printer and send it a sliced file",
       "persona": "member",
@@ -450,7 +498,7 @@
     },
     {
       "id": "PRINTER-002",
-      "title": "I opt in to Bambu Cloud and members can follow the current job on Home",
+      "title": "I opt in to Bambu Cloud and members can follow the current job and the nozzle and bed temperatures on Home",
       "persona": "admin",
       "tier": "nightly",
       "deployments": ["compose"],
@@ -473,6 +521,22 @@
       "source": "admin/printers.md"
     },
     {
+      "id": "PRINTER-005",
+      "title": "I see which maintenance each printer is due and how to do it, and recording it as done starts the count again",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/maintenance.md"
+    },
+    {
+      "id": "PRINTER-006",
+      "title": "My webhook hears when a print on a Bambu printer starts, pauses, finishes or fails, even if the worker restarts during it",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "api/webhooks.md"
+    },
+    {
       "id": "QUEUE-001",
       "title": "I request a print and a member works through the queue",
       "persona": "viewer",
@@ -487,6 +551,14 @@
       "tier": "nightly",
       "deployments": ["compose"],
       "source": "guide/print-queue.md"
+    },
+    {
+      "id": "QUEUE-003",
+      "title": "I connect my Shopify shop, say once what I print, and its paid orders join the queue and follow the order until I start them",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "admin/shopify.md"
     },
     {
       "id": "HISTORY-001",
@@ -520,6 +592,15 @@
       "deployments": ["compose"],
       "source": "7ee3ec9",
       "bug": "7ee3ec9"
+    },
+    {
+      "id": "BUG-a24a11f",
+      "title": "A filament saved without a spool was missing from the Filaments page",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "a24a11f",
+      "bug": "a24a11f"
     },
     {
       "id": "SETTINGS-001",
@@ -800,6 +881,15 @@
       "bug": "cf15ceb"
     },
     {
+      "id": "BUG-335a724",
+      "title": "Every event and ping sent to a Discord webhook was refused with HTTP 400",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["nas", "compose"],
+      "source": "335a724",
+      "bug": "335a724"
+    },
+    {
       "id": "BUG-317c7ac",
       "title": "Explicit Unicode repair could transfer a missing file identity to a different file",
       "persona": "admin",
@@ -818,6 +908,15 @@
       "bug": "da9fef7"
     },
     {
+      "id": "BUG-cba4c88",
+      "title": "Turning off a failing webhook wrote its whole URL, credentials included, to the log and audit trail",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["nas", "compose"],
+      "source": "cba4c88",
+      "bug": "cba4c88"
+    },
+    {
       "id": "BUG-2cb3789",
       "title": "Every web and worker start logged a pg deprecation warning as an error",
       "persona": "admin",
@@ -827,6 +926,15 @@
       "bug": "2cb3789"
     },
     {
+      "id": "BUG-c348b40",
+      "title": "Copying an invitation link or a webhook secret did nothing when PrintBench was opened over plain HTTP",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["nas", "compose"],
+      "source": "c348b40",
+      "bug": "c348b40"
+    },
+    {
       "id": "BUG-189",
       "title": "An admin could not create a reset link unless APP_URL was set",
       "persona": "admin",
@@ -834,6 +942,33 @@
       "deployments": ["compose"],
       "source": "#189",
       "bug": "#189"
+    },
+    {
+      "id": "BUG-247",
+      "title": "Logging or editing a print crashed when PrintBench was opened over plain HTTP at a LAN address",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["nas", "compose"],
+      "source": "#247",
+      "bug": "#247"
+    },
+    {
+      "id": "BUG-e605eef",
+      "title": "Blink sign-in failed if a second request for the same form was refused",
+      "persona": "admin",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "e605eef",
+      "bug": "e605eef"
+    },
+    {
+      "id": "BUG-2331a75",
+      "title": "A Thingiverse browser challenge tells me why the import stopped and how to upload manually",
+      "persona": "member",
+      "tier": "nightly",
+      "deployments": ["compose"],
+      "source": "guide/imports.md",
+      "bug": "2331a75"
     }
   ]
 }

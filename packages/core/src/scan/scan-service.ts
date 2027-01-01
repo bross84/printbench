@@ -30,6 +30,7 @@ import { basename, slugify } from '../library/paths'
 import { planUnicodeCorrections, resolveUnicodeExclusions } from './unicode-reconciliation'
 import { refreshModelSearchVectors } from '../search/refresh'
 import { readPackageSidecar, readSidecar } from '../sidecar/sidecar'
+import { linkPendingRemixSources, restoreRemixSources } from '../services/remix-service'
 import type { LibraryLocation, StorageAdapter } from '../storage/types'
 import {
   assertLibraryScanLock,
@@ -507,6 +508,7 @@ export async function scanLibraryUnderLock(
     for (let i = 0; i < touchedModelIds.length; i += 500) {
       await refreshModelSearchVectors(db, touchedModelIds.slice(i, i + 500))
     }
+    await linkPendingRemixSources(db as Database)
 
     await db.transaction(async (tx) => {
       await tx
@@ -1277,6 +1279,14 @@ async function updateModelRollups(db: ScanDb, modelId: string, model: GroupedMod
 
   const totalSize = files.reduce((sum, file) => sum + (file.size ?? 0), 0)
 
+  const [current] = await db
+    .select({ fileId: schema.models.previewFileId, pinned: schema.models.previewPinned })
+    .from(schema.models)
+    .where(eq(schema.models.id, modelId))
+  // Only while the file is still there: a model whose cover was deleted needs a new one.
+  const pinned =
+    current?.pinned === true ? files.find((file) => file.id === current.fileId) : undefined
+
   const previewPath = pickPreviewFile(
     files.map((file) => ({
       path: file.filename,
@@ -1286,9 +1296,9 @@ async function updateModelRollups(db: ScanDb, modelId: string, model: GroupedMod
     })),
     model.name,
   )
-  const previewFileId = previewPath
-    ? (files.find((file) => file.filename === previewPath)?.id ?? null)
-    : null
+  const previewFileId =
+    pinned?.id ??
+    (previewPath ? (files.find((file) => file.filename === previewPath)?.id ?? null) : null)
 
   await db
     .update(schema.models)
@@ -1597,6 +1607,12 @@ async function restoreFromSidecar(
     } else if (overwriteExisting) {
       updates.push('links')
     }
+  }
+
+  // Only a new model or an explicit restore gets here, so replacing loses nothing.
+  if (data.remixOf !== undefined) {
+    await restoreRemixSources(db as Database, modelId, data.remixOf)
+    if (data.remixOf.length > 0 || overwriteExisting) updates.push('remix sources')
   }
 
   if (data.previewFile !== undefined) {

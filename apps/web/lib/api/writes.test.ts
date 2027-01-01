@@ -1,10 +1,17 @@
 // @covers API-001 API-002 MOVE-001
 // @contract api/contracts
+import sharp from 'sharp'
+import { deletePhoto } from '@pb/core'
+import { GET as photos, POST as upload } from '@/app/api/v1/prints/[id]/photos/route'
+import { GET as image } from '@/app/api/v1/prints/[id]/photos/[photoId]/route'
 import { randomUUID } from 'node:crypto'
 import { eq, inArray, sql } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApiToken, revokeAnyApiToken } from '@pb/auth/api-tokens'
 import { getDb, schema } from '@pb/db'
+import { GET as listMaintenance } from '@/app/api/v1/maintenance/route'
+import { DELETE as undoMaintenance } from '@/app/api/v1/maintenance/records/[id]/route'
+import { POST as recordMaintenance } from '@/app/api/v1/maintenance/records/route'
 import { POST as moveModel } from '@/app/api/v1/models/[publicId]/move/route'
 import { POST as scanLibrary } from '@/app/api/v1/libraries/[id]/scans/route'
 import { PATCH as patchPrint } from '@/app/api/v1/prints/[id]/route'
@@ -51,7 +58,12 @@ async function send(
     new Request('http://localhost/api/v1/test', { method, headers, body: JSON.stringify(body) }),
     { params: Promise.resolve(params) },
   )
-  return { status: response.status, headers: response.headers, body: await response.json() }
+  const text = await response.text()
+  return {
+    status: response.status,
+    headers: response.headers,
+    body: text ? JSON.parse(text) : null,
+  }
 }
 
 describe('API writes', { tags: ['integration'] }, () => {
@@ -72,6 +84,8 @@ describe('API writes', { tags: ['integration'] }, () => {
     const mint = async (userId: string, role: string, scopes: string[]) =>
       (await createApiToken(db, { userId, role, name: 'Writes', scopes, expiresAt: null })).token
     tokens.viewer = await mint(viewer, 'viewer', ['queue:write'])
+    tokens.photos = await mint(member, 'member', ['print:read', 'print:write'])
+    tokens.reader = await mint(viewer, 'viewer', ['print:read'])
     tokens.member = await mint(member, 'member', ['queue:write', 'print:write'])
     tokens.editor = await mint(member, 'member', ['model:write'])
     tokens.scanOnly = await mint(admin, 'admin', ['library:scan'])
@@ -104,6 +118,46 @@ describe('API writes', { tags: ['integration'] }, () => {
     expect(refused.body.detail).toContain('already in that library')
   })
 
+  it('gives the latest temperatures of a Bambu printer it follows', async () => {
+    const db = getDb()
+    const serial = 'APITEST' + randomUUID().slice(0, 8).toUpperCase()
+    const [connection] = await db
+      .insert(schema.bambuCloudConnection)
+      .values({ id: 'instance', mqttUsername: 'u_1', credentials: 'unread' })
+      .onConflictDoUpdate({ target: schema.bambuCloudConnection.id, set: { mqttUsername: 'u_1' } })
+      .returning()
+    const [printer] = await db
+      .insert(schema.bambuCloudPrinters)
+      .values({ serial, name: 'API ' + serial, selected: true, watchedSince: new Date() })
+      .returning()
+    const id = randomUUID()
+    await db
+      .insert(schema.printHosts)
+      .values({ id, name: 'API ' + serial, manufacturer: 'Bambu Lab', bambuSerial: serial })
+    const temperatures = { nozzle: 219.7, nozzleTarget: 220, bed: 65, bedTarget: 65 }
+    await db.insert(schema.bambuCloudStatus).values({
+      printerId: printer!.id,
+      connectionGeneration: connection!.generation,
+      availability: 'online',
+      snapshot: { state: 'printing', jobName: 'Part', progress: 10, minutesRemaining: 30 },
+      temperatures,
+      reportAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const status = await send(printerStatus, 'GET', tokens.printers!, undefined, {
+        params: { id },
+      })
+      expect(status.body).toEqual({ online: true, state: 'printing', version: null, temperatures })
+    } finally {
+      await db.delete(schema.printHosts).where(eq(schema.printHosts.id, id))
+      await db
+        .delete(schema.bambuCloudPrinters)
+        .where(eq(schema.bambuCloudPrinters.id, printer!.id))
+      await db.delete(schema.bambuCloudConnection)
+    }
+  })
+
   it('lists a printer with no connection as one that takes no files', async () => {
     const id = randomUUID()
     await getDb()
@@ -133,6 +187,68 @@ describe('API writes', { tags: ['integration'] }, () => {
       expect(print.body).toMatchObject({ printerId: id, printerName: 'API ' + id })
     } finally {
       await getDb().delete(schema.printHosts).where(eq(schema.printHosts.id, id))
+    }
+  })
+
+  it('lets a member record maintenance and undo only their own, and an admin anyone’s', async () => {
+    const db = getDb()
+    const id = randomUUID()
+    await db
+      .insert(schema.printHosts)
+      .values({ id, name: 'API ' + id, manufacturer: 'Bambu Lab', model: 'P1S' })
+    const mint = async (userId: string, role: string) =>
+      (
+        await createApiToken(db, {
+          userId,
+          role,
+          name: 'Pocket',
+          // What Pocket has always asked for: no scope of its own, so tokens in use keep working.
+          scopes: ['printer:read', 'print:write'].filter(
+            (scope) => role !== 'viewer' || scope === 'printer:read',
+          ),
+          expiresAt: null,
+        })
+      ).token
+    try {
+      const mine = await mint(member, 'member')
+      const boss = await mint(admin, 'admin')
+      const read = async (token: string) => {
+        const answer = await listMaintenance(
+          new Request('http://localhost/api/v1/maintenance?limit=100', {
+            headers: { Authorization: 'Bearer ' + token },
+          }),
+          { params: Promise.resolve({}) },
+        )
+        const body = (await answer.json()) as { data?: { id: string; tasks: any[] }[] }
+        return { status: answer.status, printer: body.data?.find((printer) => printer.id === id) }
+      }
+      expect((await read(await mint(viewer, 'viewer'))).status).toBe(403)
+
+      const [first, second] = (await read(mine)).printer!.tasks
+      const record = (token: string, taskIds: string[], doneAt?: string) =>
+        send(recordMaintenance, 'POST', token, { printerId: id, taskIds, doneAt })
+      const recorded = await record(mine, [first.id])
+      expect(recorded.status).toBe(201)
+      expect((await record(boss, [second.id])).status).toBe(201)
+      expect((await record(mine, ['no-such-task'])).status).toBe(422)
+      expect((await record(mine, [first.id], '2999-01-01T00:00:00Z')).status).toBe(422)
+
+      const lastDone = async (token: string, taskId: string) =>
+        (await read(token)).printer!.tasks.find((task) => task.id === taskId).lastDone
+      const own = await lastDone(mine, first.id)
+      const theirs = await lastDone(mine, second.id)
+      expect(own).toMatchObject({ userName: 'Write member', canUndo: true })
+      expect(theirs).toMatchObject({ userName: 'Write admin', canUndo: false })
+      expect((await lastDone(boss, first.id)).canUndo).toBe(true)
+
+      const undo = async (token: string, record: string) =>
+        (await send(undoMaintenance, 'DELETE', token, undefined, { params: { id: record } })).status
+      expect(await undo(mine, theirs.id)).toBe(404)
+      expect(await undo(mine, own.id)).toBe(204)
+      expect(await undo(boss, theirs.id)).toBe(204)
+      expect(await lastDone(mine, first.id)).toBeNull()
+    } finally {
+      await db.delete(schema.printHosts).where(eq(schema.printHosts.id, id))
     }
   })
 
@@ -207,6 +323,64 @@ describe('API writes', { tags: ['integration'] }, () => {
       expect(theirs.status).toBe(201)
       expect(theirs.body.id).not.toBe(mine.body.id)
     })
+  })
+
+  it('links a token upload to one print only, even on retry, and checks both scopes', async () => {
+    const log = async () =>
+      (await send(logPrint, 'POST', tokens.member!, { modelPublicId: publicId })).body.id as string
+    const id = await log()
+    const other = await log()
+    const url = 'http://localhost/api/v1/prints/' + id + '/photos'
+    const key = randomUUID()
+    const post = (token: string, bytes: Uint8Array, headers: Record<string, string> = {}) =>
+      upload(
+        new Request(url, {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + token,
+            'Content-Type': 'image/jpeg',
+            'Idempotency-Key': key,
+            ...headers,
+          },
+          body: new Uint8Array(bytes),
+        }),
+        { params: Promise.resolve({ id }) },
+      )
+    const jpeg = await sharp({ create: { width: 8, height: 5, channels: 3, background: 'orange' } })
+      .jpeg()
+      .toBuffer()
+    expect((await post(tokens.reader!, jpeg)).status).toBe(403)
+    expect((await post(tokens.photos!, jpeg, { 'Content-Length': '30000000' })).status).toBe(413)
+    expect((await post(tokens.photos!, Buffer.from('invalid image'))).status).toBe(415)
+    const created = await post(tokens.photos!, jpeg)
+    expect(created.status).toBe(201)
+    const { id: photoId } = await created.json()
+    try {
+      expect(created.headers.get('Location')).toBe('/api/v1/prints/' + id + '/photos/' + photoId)
+      expect(await (await post(tokens.photos!, jpeg)).json()).toEqual({ id: photoId })
+      const reused = await post(tokens.photos!, Buffer.from('different'))
+      expect(reused.status).toBe(422)
+      expect(await reused.json()).toMatchObject({ code: 'idempotency_key_reused' })
+      const read = (route: Route, print: string, token = tokens.reader!) =>
+        route(new Request(url, { headers: { Authorization: 'Bearer ' + token } }), {
+          params: Promise.resolve({ id: print, photoId }),
+        })
+      expect((await read(photos, id, tokens.member!)).status).toBe(403)
+      expect((await (await read(photos, id)).json()).data).toMatchObject([
+        { id: photoId, caption: null },
+      ])
+      expect((await (await read(photos, other)).json()).data).toEqual([])
+      expect((await read(image, other)).status).toBe(404)
+      const response = await read(image, id)
+      expect(response.headers.get('content-type')).toBe('image/webp')
+      expect(await sharp(Buffer.from(await response.arrayBuffer())).metadata()).toMatchObject({
+        format: 'webp',
+        width: 8,
+        height: 5,
+      })
+    } finally {
+      await deletePhoto(getDb(), photoId)
+    }
   })
 
   it('changes only the fields a PATCH names', async () => {
