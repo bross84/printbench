@@ -14,6 +14,7 @@
 - **[SolidCraft viewer](docs/custom-features.md#solidcraft-projects).** Browse native `.sc` projects in CAD. Rotate and zoom the saved 3D preview, view a saved image when available, or select a linked STL or 3MF export.
 - **[Local file recovery](docs/custom-features.md#local-file-recovery).** Remove a model from the index while keeping its files, or opt into local file deletion with a 30-day recycle bin. Restore files from the sidebar. Tags and print history are lost on deletion.
 - **[Custom Docker image](docs/custom-features.md#custom-docker-image).** The web and worker services share a fork-specific image for AMD64 and ARM64. Follow the [quick start](#quick-start) to run this version.
+- **[Upstream sync tool](docs/custom-features.md#updating-from-upstream).** Prepare an upstream upgrade PR with one command, preserving migration history and stopping safely on unfamiliar conflicts.
 
 <p align="center">
   Your 3D printing workspace.<br>
