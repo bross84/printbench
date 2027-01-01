@@ -116,6 +116,12 @@ export async function seed(db: Database, userId: string) {
   await collection('Terrain', ['Ruined Tower', 'Hill Terrain Tile'], tabletop)
   await collection('Chess', ['Chess Pawn'], tabletop)
 
+  await db.insert(schema.modelRemixSources).values({
+    modelId: byName('Bud Vase').id,
+    sourceModelId: byName('Spiral Vase').id,
+    name: 'Spiral Vase',
+  })
+
   const runs = [
     ['Spool Holder', 'success', 5, 'Prusa MK4S', 'PETG', 214, 96, null, 2],
     ['Torus Knot Pendant', 'success', 5, 'Bambu P1S', 'PLA', 145, 55, 'Great overhangs.', 4],
@@ -449,6 +455,14 @@ export async function seedPrinter(db: Database) {
     .returning()
   // As choosing it on the Printers screen would.
   await db.transaction((tx) => ensureBambuPrinter(tx, printer!))
+  /*
+   * Listed long enough for some of its maintenance to have come due. Counted
+   * from today, not NOW: the server works out what is due by its own clock.
+   */
+  await db
+    .update(schema.printHosts)
+    .set({ maintenanceSince: new Date(Date.now() - 33 * 86_400_000) })
+    .where(eq(schema.printHosts.bambuSerial, printer!.serial))
   await db.insert(schema.bambuCloudStatus).values({
     printerId: printer!.id,
     connectionGeneration: connection!.generation,
@@ -460,9 +474,54 @@ export async function seedPrinter(db: Database) {
       progress: 62,
       minutesRemaining: 47,
     },
+    temperatures: { nozzle: 220, nozzleTarget: 220, bed: 65, bedTarget: 65 },
     reportAt: new Date(),
     updatedAt: new Date(),
   })
+}
+
+/**
+ * A connected Shopify shop with orders to review, for the Shopify screenshot.
+ * Seeded late like the cameras, so the other screens do not mention a shop. The
+ * sample instance holds the Shopify monitor's lease, so nothing contacts it.
+ */
+export async function seedShopify(db: Database) {
+  await db.insert(schema.shopifyConnection).values({
+    id: 'instance',
+    shopDomain: 'sample-prints.myshopify.com',
+    shopName: 'Sample Prints',
+    clientId: 'sample-client-id',
+    clientSecret: encryptSecret('sample-instance-placeholder'),
+    importNames: true,
+    syncedThrough: NOW,
+    lastSyncAt: new Date(NOW.getTime() - 2 * 60_000),
+  })
+  const [clips] = await db.select().from(schema.models).where(eq(schema.models.name, 'Cable Clips'))
+  await db.insert(schema.shopifyProductRules).values([
+    { productId: 'clips', title: 'Cable clips', decision: 'print', modelId: clips!.id },
+    { productId: 'card', title: 'Gift card', decision: 'ignore' },
+  ])
+  const waiting = [
+    ['#1042', 'Spiral vase', 'White', 'vase', 1, 'Morgan Lee', null],
+    ['#1043', 'Spiral vase', 'White', 'vase', 2, 'Riley Chen', null],
+    ['#1043', 'Pet tag', 'Small', 'tag', 1, 'Riley Chen', 'Engraving: Biscuit'],
+    ['#1044', 'Sticker pack', null, 'stickers', 1, 'Casey Brown', null],
+  ] as const
+  await db.insert(schema.shopifyOrderLines).values(
+    waiting.map(([order, title, variantTitle, product, wanted, customerName, details], index) => ({
+      lineId: `line-${index}`,
+      orderId: order,
+      orderName: order,
+      orderedAt: new Date(NOW.getTime() - (10 - index) * 3_600_000),
+      productId: product,
+      variantId: product,
+      title,
+      variantTitle,
+      details,
+      customerName,
+      wanted,
+    })),
+  )
 }
 
 /** Keeps the seeded printer status fresh, as a running monitor would. */
@@ -641,4 +700,13 @@ export async function seedCameras(db: Database) {
     endedAt: new Date(clipsStart.getTime() + 38 * 60_000),
     pictures: await pictures(await thumbnailOf('Cable Clips'), clipsStart, [5, 50, 100]),
   })
+}
+
+/**
+ * Turns on writes for the sample library, which is read-only like most real
+ * ones. The controls that change a model's files are hidden until it is, and
+ * the other screens show what most people see.
+ */
+export async function allowChanges(db: Database) {
+  await db.update(schema.libraries).set({ allowWrites: true })
 }

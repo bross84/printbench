@@ -6,7 +6,7 @@
 
 ## What changed in this fork
 
-[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.16.0](https://github.com/PrintBench/printbench/releases/tag/v0.16.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
+[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.20.0](https://github.com/PrintBench/printbench/releases/tag/v0.20.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
 
 - **[Live scan status](docs/custom-features.md#live-scan-status).** Follow scans in Manage → Libraries without refreshing. Each library shows scan counts, duration, errors and remaining previews.
 - **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models and filter projects by file extension. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
@@ -56,8 +56,8 @@ See the [upstream PrintBench roadmap](https://printbench.app/roadmap/) for plann
 - **A print queue for the household.** Paste a list of things people asked for, one per line, and PrintBench links the ones it recognises.
 - **Hand files to your slicer.** Open in Bambu Studio, Creality Print, OrcaSlicer, PrusaSlicer, Cura or Lychee, and send sliced files to OctoPrint, Moonraker or PrusaLink printers.
 - **List every printer you own.** Pick from over 300 models or add your own, connected or not, then queue work for them and see what each has printed.
-- **Follow a Bambu print.** Opt in to Bambu Cloud monitoring in Manage â†’ Printers to see job progress on the Dashboard (beta).
-- **Import from model sites.** Paste a MakerWorld, Printables or Thingiverse link, or drop in a 3MF and let its embedded details fill in the blanks.
+- **Follow a Bambu print.** Opt in to Bambu Cloud monitoring in Manage → Printers to see job progress on the Dashboard (beta).
+- **Import from model sites.** Paste a MakerWorld or Thingiverse link, or drop in a 3MF and let its embedded details fill in the blanks.
 - **Send a model from your browser.** The [PrintBench browser clipper](docs/model-imports.md#browser-clipper) imports the current model page into a library you choose.
 - **Share one model by link**, or invite people as viewers, members or admins.
 - **Automate it.** A REST API with scoped personal access tokens and signed webhooks, described by a published [OpenAPI document](docs/api/openapi.json).

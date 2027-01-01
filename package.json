@@ -1,7 +1,7 @@
 {
   "name": "printbench",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.20.0",
   "description": "Self-hosted web app for managing and finding your 3D print files (STL, 3MF, OBJ, PLY). Postgres is the only dependency.",
   "keywords": [
     "3d-printing",
@@ -65,6 +65,7 @@
     "filaments:update": "tsx scripts/filament-catalog/update.mts",
     "printers:update": "tsx scripts/printer-catalog/update.mts",
     "api:openapi": "tsx scripts/openapi.mts",
+    "api:bruno": "tsx scripts/bruno.mts",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:release && npm test",
     "test:unit": "vitest run --mode unit",
     "test:integration": "vitest run --mode integration",
@@ -87,6 +88,7 @@
     "typescript": "5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2",
-    "wait-on": "^9.5.1"
+    "wait-on": "^9.5.1",
+    "yaml": "^2.9.1"
   }
 }

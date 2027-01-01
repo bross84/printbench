@@ -69,6 +69,8 @@ Use `ghcr.io/bross84/printbench:custom` to follow the latest successful build or
 
 ## Updating from upstream
 
+Upstream v0.20.0 is incorporated. New upstream migrations 0040–0048 are numbered 0041–0049 in this fork, preserving the existing CAD migration and all original migration timestamps.
+
 Back up PostgreSQL before upgrading. This fork keeps migration 0035 for CAD links. Upstream v0.16.0 migrations 0035–0039 run here as 0036–0040 with their original SQL and timestamps. Use the fork image for upgrades from this fork. A database already running stock v0.16.0 needs a separate CAD migration because its migration history is newer.
 
 In a clone of this fork, `origin` points to `bross84/printbench` and local `main` tracks `origin/main`. Git remotes are local to each clone. Check `git remote -v` and add the original project once if `upstream` is missing.

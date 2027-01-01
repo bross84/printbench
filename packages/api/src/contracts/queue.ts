@@ -75,7 +75,7 @@ export const listQueue = defineContract({
     printerId: z.uuid().optional(),
     /** Open requests past their due date, or due in the next three days. */
     due: z.enum(['overdue', 'soon']).optional(),
-    /** Matches the reference, title, linked model or who asked. */
+    /** Matches the reference, title, linked model, who asked or the Shopify order number. */
     q: z.string().max(200).optional(),
   }),
   response: pageSchema(queueItemSchema),
@@ -188,6 +188,13 @@ export const createQueueItem = defineContract({
     'Without `modelPublicId`, a model whose name matches the title exactly is linked ' +
     'automatically. One request per call; send several calls for a batch.',
   access: { scope: 'queue:write', action: 'request:create' },
+  bodyExample: {
+    title: 'Cable clips',
+    quantity: 4,
+    priority: 'normal',
+    material: 'PETG',
+    notes: 'Any colour',
+  },
   body: z
     .object(queueFields)
     .partial()
@@ -217,6 +224,7 @@ export const updateQueueItem = defineContract({
     '`modelPublicId: null` unlinks it.',
   access: { scope: 'queue:write', action: 'request:create' },
   params: uuidParam,
+  bodyExample: { status: 'printing' },
   body: z
     .object(queueFields)
     .extend({

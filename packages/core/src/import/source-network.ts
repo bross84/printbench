@@ -4,12 +4,11 @@ import { createWriteStream } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { ImportProviderError } from './provider-error'
 import { isPublicAddress } from './makerworld-network'
 import type { ExternalSourceProvider } from './source-provider-types'
 
 export interface SourceRequest {
-  method?: 'GET' | 'POST'
-  body?: string
   headers?: Record<string, string>
   maxBytes: number
   timeoutMs: number
@@ -32,13 +31,8 @@ export function validateSourceRemoteUrl(
     throw new Error('Invalid source remote URL')
   }
   const allowed =
-    provider === 'printables'
-      ? api
-        ? url.hostname === 'api.printables.com' && ['/graphql', '/graphql/'].includes(url.pathname)
-        : ['files.printables.com', 'media.printables.com'].includes(url.hostname)
-      : api
-        ? url.hostname === 'api.thingiverse.com'
-        : url.hostname === 'cdn.thingiverse.com'
+    provider === 'thingiverse' &&
+    url.hostname === (api ? 'api.thingiverse.com' : 'cdn.thingiverse.com')
   if (url.protocol !== 'https:' || url.username || url.password || url.port || !allowed)
     throw new Error('Source remote host is not allowed')
   return url
@@ -49,8 +43,7 @@ async function openResponse(url: URL, options: SourceRequest) {
     !Number.isSafeInteger(options.maxBytes) ||
     options.maxBytes <= 0 ||
     !Number.isSafeInteger(options.timeoutMs) ||
-    options.timeoutMs <= 0 ||
-    (options.body?.length ?? 0) > 64 * 1024
+    options.timeoutMs <= 0
   )
     throw new Error('Invalid source request limits')
   const started = Date.now()
@@ -71,7 +64,7 @@ async function openResponse(url: URL, options: SourceRequest) {
     const req = request(
       url,
       {
-        method: options.method ?? 'GET',
+        method: 'GET',
         agent: false,
         headers: { Accept: 'application/json', 'Accept-Encoding': 'identity', ...options.headers },
         lookup: (_hostname, _options, callback) => {
@@ -80,6 +73,19 @@ async function openResponse(url: URL, options: SourceRequest) {
         },
       },
       (response) => {
+        if (
+          (url.hostname === 'api.thingiverse.com' || url.hostname === 'cdn.thingiverse.com') &&
+          response.headers['cf-mitigated'] === 'challenge'
+        ) {
+          response.destroy()
+          reject(
+            new ImportProviderError(
+              'UNAVAILABLE',
+              'Thingiverse blocked this import with a browser check. Try again later, or download the files from Thingiverse and upload them to PrintBench.',
+            ),
+          )
+          return
+        }
         const size = Number(response.headers['content-length'])
         if (Number.isFinite(size) && size > options.maxBytes) {
           response.destroy()
@@ -93,7 +99,7 @@ async function openResponse(url: URL, options: SourceRequest) {
     )
     req.on('close', () => clearTimeout(timer))
     req.on('error', () => reject(new Error('Source network request failed')))
-    req.end(options.body)
+    req.end()
   })
 }
 
@@ -104,10 +110,6 @@ export async function requestSourceJson(
   options: SourceRequest,
 ): Promise<SourceResponse> {
   const url = validateSourceRemoteUrl(provider, value, true)
-  if (options.method && !['GET', 'POST'].includes(options.method))
-    throw new Error('Source method is not allowed')
-  if ((options.method ?? 'GET') === 'POST' && provider !== 'printables')
-    throw new Error('Source method is not allowed')
   const response = await openResponse(url, options)
   const chunks: Buffer[] = []
   let size = 0

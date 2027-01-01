@@ -2,6 +2,7 @@ import type { ApiTokenSummary } from '@pb/auth/api-tokens'
 import type { schema } from '@pb/db'
 import {
   SENDABLE_EXTENSIONS,
+  can,
   type CollectionSummary,
   type CreatorSummary,
   type Filament,
@@ -11,9 +12,12 @@ import {
   type ModelListRow,
   type PrintRequest,
   type PrintRun,
+  type PolicyUser,
+  type PrinterMaintenance,
   type PrinterSummary,
   type Spool,
 } from '@pb/core'
+import { spellItem } from '@/lib/maintenance-items'
 import { iso } from './handler'
 
 /*
@@ -136,6 +140,49 @@ export function printerView(printer: PrinterSummary) {
   }
 }
 
+/** What a printer is due, and which records `viewer` may take back. */
+export function maintenanceView(printer: PrinterMaintenance, viewer: PolicyUser) {
+  const undoAny = can(viewer, 'printer:manage')
+  return {
+    id: printer.id,
+    name: printer.name,
+    manufacturer: printer.manufacturer,
+    model: printer.model,
+    since: iso(printer.since)!,
+    schedule: printer.schedule && {
+      publisher: printer.schedule.publisher,
+      sourceUrl: printer.schedule.sourceUrl,
+      notes: printer.schedule.notes,
+    },
+    due: printer.due,
+    soon: printer.soon,
+    usageUnknown: printer.usageUnknown,
+    tasks: printer.tasks.map((task) => ({
+      id: task.id,
+      name: task.name,
+      status: task.status,
+      progress: task.progress,
+      reason: task.reason,
+      intervals: task.intervals,
+      triggers: task.triggers,
+      requires: task.requires.map(spellItem),
+      power: task.power ?? null,
+      tools: task.tools.map(spellItem),
+      supplies: task.supplies.map(spellItem),
+      warnings: task.warnings,
+      instructions: task.instructions,
+      guideUrl: task.guideUrl ?? null,
+      lastDone: task.lastDone && {
+        id: task.lastDone.id,
+        at: iso(task.lastDone.at)!,
+        userName: task.lastDone.userName,
+        canUndo: undoAny || task.lastDone.userId === viewer.id,
+      },
+      skipped: task.skipped,
+    })),
+  }
+}
+
 /** A row of the keyset model list, which keeps database column names. */
 export function modelRowView(row: ModelListRow) {
   return {
@@ -194,6 +241,7 @@ export function modelDetailView(
     tags: detail.tags,
     collections: extra.collections.map(({ id, name }) => ({ id, name })),
     links: detail.links.map((link) => ({ url: link.url, title: link.title })),
+    remixOf: detail.remixOf,
     license: hasLicense
       ? {
           name: model.license,

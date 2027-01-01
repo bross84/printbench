@@ -149,6 +149,20 @@ export function shots(models: Record<string, string>): Shot[] {
         await see(page, 'Licence URL')
       },
     },
+    { file: 'guide/model-remix.png', url: model('Bud Vase'), height: 600 },
+    {
+      file: 'guide/model-edit-remix.png',
+      url: model('Bud Vase'),
+      act: async (page) => {
+        await click(page, 'Edit')
+        const search = page.getByRole('searchbox', { name: 'Remix of' })
+        await search.fill('tower')
+        await see(page, /which is not in my library/)
+        await page
+          .getByText('Remix of', { exact: true })
+          .evaluate((label) => label.scrollIntoView({ block: 'center' }))
+      },
+    },
     {
       file: 'guide/model-notes.png',
       url: model('Cable Clips'),
@@ -242,6 +256,8 @@ export function shots(models: Record<string, string>): Shot[] {
         await page.getByRole('textbox', { name: 'Notes' }).fill('E27 to E14, has to take 60 °C.')
         await page.getByRole('combobox', { name: 'Requested by' }).first().fill('Priya')
         await click(page, 'One more')
+        await page.getByRole('combobox', { name: 'Material' }).fill('esun pla+')
+        await page.getByRole('option', { name: /eSun PLA\+/ }).waitFor()
       },
     },
     {
@@ -274,8 +290,18 @@ export function shots(models: Record<string, string>): Shot[] {
       },
     },
 
-    { file: 'guide/upload.png', url: '/upload', height: 1000 },
+    { file: 'guide/upload.png', url: '/upload', height: 1250 },
     { file: 'guide/account.png', url: '/settings' },
+    {
+      file: 'guide/choose-slicers.png',
+      url: '/settings',
+      // Ticked but not saved, so the Open in slicer shot still lists them all.
+      act: async (page) => {
+        await page.getByRole('checkbox', { name: 'Bambu Studio' }).check()
+        await page.getByRole('checkbox', { name: 'PrusaSlicer' }).check()
+      },
+      element: (page) => page.locator('#slicers'),
+    },
     {
       file: 'guide/api-token-new.png',
       url: '/admin/api',
@@ -334,7 +360,38 @@ export function shots(models: Record<string, string>): Shot[] {
           })
       },
     },
+    {
+      file: 'guide/maintenance.png',
+      url: '/maintenance',
+      height: 1000,
+      act: async (page) => {
+        await page.getByRole('button', { name: /^Clean and oil the X-axis linear rail/ }).click()
+        // The dates count from the real one, so they would differ in every capture.
+        await page.evaluate(() => {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            node.textContent = node
+              .textContent!.replace(/^(Due since) .+( · Every week)$/, '$1 5 Nov$2')
+              .replace(/^(Due since) .+( · Every month)$/, '$1 29 Nov$2')
+              .replace(/^\d{1,2} \w{3,4} \d{4}$/, '29 Oct 2026')
+          }
+        })
+      },
+    },
     { file: 'admin/people.png', url: '/admin/people' },
+    {
+      file: 'admin/people-merge.png',
+      url: '/admin/people',
+      act: async (page) => {
+        await page
+          .getByRole('button', { name: /^Merge .* into someone else$/ })
+          .first()
+          .click()
+        await page.getByRole('combobox', { name: /^Merge / }).click()
+        await page.getByRole('option').first().click()
+        await see(page, /This cannot be undone/)
+      },
+    },
     { file: 'admin/users.png', url: '/admin/users' },
     {
       file: 'admin/users-invite.png',
@@ -410,3 +467,39 @@ export function cameraShots(models: Record<string, string>): Shot[] {
     },
   ]
 }
+
+/** Taken once the sample library accepts changes: see allowChanges. */
+export function combineShots(models: Record<string, string>): Shot[] {
+  const url = models['Phone Stand'] ?? '/models/missing-Phone Stand'
+  return [
+    {
+      file: 'guide/add-files.png',
+      url,
+      height: 600,
+      act: async (page) => {
+        await page.getByRole('link', { name: 'Add files' }).click()
+        await see(page, 'Add files to Phone Stand')
+      },
+    },
+    {
+      file: 'guide/merge-models.png',
+      url,
+      act: async (page) => {
+        await click(page, 'Merge')
+        await page.getByLabel('Find a model to merge').fill('cable')
+        await page.getByRole('checkbox', { name: 'Cable Clips' }).check()
+        await see(page, 'Merge 1 model into this one')
+      },
+    },
+  ]
+}
+
+/** The Shopify page, once seedShopify has run. */
+export const SHOPIFY_SHOTS: Shot[] = [
+  {
+    file: 'admin/shopify.png',
+    url: '/admin/shopify',
+    height: 1150,
+    act: (page) => see(page, 'Pet tag'),
+  },
+]

@@ -5,6 +5,7 @@ import {
   DUE_SOON_DAYS,
   OPEN_REQUEST_STATUSES,
   can,
+  listFilamentsOnHand,
   listQueuePrinters,
   listRequesters,
   listRequests,
@@ -12,6 +13,7 @@ import {
   type PrintRequestStatus,
   type QueueStats,
 } from '@pb/core'
+import { countShopifyReview } from '@pb/core/shopify-orders'
 import { getSessionUser } from '@pb/auth'
 import { getDb } from '@pb/db'
 import { PageHeader } from '@/components/shell/page-header'
@@ -94,8 +96,10 @@ export default async function QueuePage({
   const printer = idOrNothing(params.printer)
   const narrowed = Boolean(query || person || printer)
 
+  // Working the queue is a member's job; asking is open to anyone signed in.
+  const canRun = can(policyUser, 'request:manage')
   const db = getDb()
-  const [requests, stats, people, printers] = await Promise.all([
+  const [requests, stats, people, printers, filaments, toReview] = await Promise.all([
     listRequests(db, {
       status: filter.status,
       due: filter.due,
@@ -107,14 +111,15 @@ export default async function QueuePage({
     queueStats(db),
     listRequesters(db),
     listQueuePrinters(db),
+    can(policyUser, 'filament:view') ? listFilamentsOnHand(db) : [],
+    canRun ? countShopifyReview(db) : 0,
   ])
 
-  // Working the queue is a member's job; asking is open to anyone signed in.
-  const canRun = can(policyUser, 'request:manage')
   const empty = stats.open + stats.done + stats.cancelled === 0
   const options = {
     people: people.map(({ name }) => name),
     printers: canRun ? printers : [],
+    filaments,
   }
 
   const now = new Date().getTime()
@@ -139,11 +144,13 @@ export default async function QueuePage({
       dueSoon: left !== null && left >= 0 && left < DUE_SOON_DAYS * DAY_MS,
       createdAt: request.createdAt.toISOString(),
       printRunId: request.printRunId,
+      shopify: request.shopify,
       model: request.modelId
         ? { id: request.modelId, name: request.modelName ?? request.title, libraryName: null }
         : null,
       modelPublicId: request.modelPublicId,
       modelMissing: request.modelMissing,
+      previewPhotoId: request.previewPhotoId,
       thumbFileId: request.thumbFileId,
       filename: request.filename,
       mine: request.createdBy === user.id,
@@ -197,6 +204,20 @@ export default async function QueuePage({
             current={filter.key === 'printing'}
           />
         </div>
+      )}
+
+      {toReview > 0 && (
+        <p className="mb-6 text-sm">
+          <Link
+            href={'/admin/shopify' as Route}
+            className="text-[var(--color-accent)] hover:underline"
+          >
+            {toReview === 1
+              ? '1 item ordered on Shopify needs review'
+              : `${toReview} items ordered on Shopify need review`}
+          </Link>{' '}
+          before joining the queue.
+        </p>
       )}
 
       <div className="mb-6">
@@ -271,7 +292,8 @@ export default async function QueuePage({
         />
       ) : (
         <>
-          <Card className="overflow-hidden">
+          {/* Not clipped: the material list in an open edit form hangs below its row. */}
+          <Card>
             <ul className="divide-y divide-[var(--color-border)]">
               {rows.map((request) => (
                 <RequestRow key={request.id} request={request} options={options} canRun={canRun} />

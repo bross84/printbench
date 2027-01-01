@@ -39,7 +39,9 @@ export const models = pgTable(
 
     notes: text('notes'),
     /** Existing records and explicit edits stay authoritative over file metadata. */
-    embeddedMetadataState: text('embedded_metadata_state', { enum: ['pending', 'done'] })
+    embeddedMetadataState: text('embedded_metadata_state', {
+      enum: ['pending', 'pending_upload_tags', 'done'],
+    })
       .notNull()
       .default('done'),
     /** Licence name or identifier. Null means unknown, not unlicensed. */
@@ -56,6 +58,11 @@ export const models = pgTable(
     creatorId: uuid('creator_id').references(() => creators.id, { onDelete: 'set null' }),
     /** FK to model_files, added by migration once both tables exist (circular). */
     previewFileId: uuid('preview_file_id'),
+    /**
+     * Scans re-pick the preview by file type and size. Set when files joined
+     * this model from elsewhere, so a larger part cannot take over its cover.
+     */
+    previewPinned: boolean('preview_pinned').notNull().default(false),
 
     /** True when this model is a single loose file rather than a folder. */
     isFileModel: boolean('is_file_model').notNull().default(false),
@@ -153,6 +160,39 @@ export const modelFiles = pgTable(
   (t) => [
     uniqueIndex('model_files_model_filename_uq').on(t.modelId, t.filename),
     index('model_files_category_idx').on(t.modelId, t.category),
+  ],
+)
+
+/**
+ * What a model was made from: another model here, or something published elsewhere.
+ *
+ * `name` is kept even when `sourceModelId` is set, so a remix still credits its
+ * original after that model is removed from the library.
+ */
+export const modelRemixSources = pgTable(
+  'model_remix_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    modelId: uuid('model_id')
+      .notNull()
+      .references(() => models.id, { onDelete: 'cascade' }),
+    sourceModelId: uuid('source_model_id').references(() => models.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    /** Where the original is published, when it is not in the library. */
+    url: text('url'),
+    /**
+     * Where a sidecar said the original is, until a scan finds a model there.
+     * A rebuild can index a remix before the model it came from. A null library
+     * means the remix's own.
+     */
+    pendingLibrary: text('pending_library'),
+    pendingPath: text('pending_path'),
+    position: integer('position').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('model_remix_sources_model_source_uq').on(t.modelId, t.sourceModelId),
+    index('model_remix_sources_source_idx').on(t.sourceModelId),
   ],
 )
 

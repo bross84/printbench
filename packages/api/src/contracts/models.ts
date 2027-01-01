@@ -46,6 +46,14 @@ export const modelSchema = modelSummarySchema
     tags: z.array(z.string()),
     collections: z.array(z.object({ id: z.uuid(), name: z.string() })),
     links: z.array(z.object({ url: z.string(), title: z.string().nullable() })),
+    /** What it is a remix of. `publicId` is null for a model that is not in PrintBench. */
+    remixOf: z.array(
+      z.object({
+        publicId: z.string().nullable(),
+        name: z.string(),
+        url: z.string().nullable(),
+      }),
+    ),
     license: z
       .object({
         name: z.string().nullable(),
@@ -242,11 +250,13 @@ export const updateModel = defineContract({
   tag: 'Models',
   summary: "Change a model's details",
   description:
-    'Fields left out are unchanged; `null` clears. `tags` and `links` replace the whole set. ' +
+    'Fields left out are unchanged; `null` clears. `tags`, `links` and `remixOf` replace ' +
+    'the whole set. ' +
     'A creator or tag named that does not exist yet is created. Where the library allows it, ' +
     'the change is also written to the sidecar file beside the model.',
   access: { scope: 'model:write', action: 'model:edit' },
   params: publicIdParam,
+  bodyExample: { creator: 'Jo Maker', tags: ['dragon', 'articulated'] },
   body: z
     .object({
       name: z.string().trim().min(1).max(300),
@@ -257,6 +267,21 @@ export const updateModel = defineContract({
       links: z
         .array(
           z.object({ url: z.url().max(2000), title: z.string().max(200).nullable().optional() }),
+        )
+        .max(20),
+      /**
+       * What it is a remix of: a model here by `publicId`, or one published elsewhere by `name`,
+       * `url` or both.
+       */
+      remixOf: z
+        .array(
+          z
+            .object({
+              publicId: z.string().min(1).max(128),
+              name: z.string().trim().min(1).max(300),
+              url: z.httpUrl().max(2000),
+            })
+            .partial(),
         )
         .max(20),
       license: z
@@ -327,6 +352,7 @@ export const moveModel = defineContract({
     'Queues a worker job. The relative path is preserved unless destinationPath is supplied. Read the model again to confirm its libraryId changed.',
   access: { scope: 'model:write', action: 'model:edit' },
   params: publicIdParam,
+  bodyExample: { destinationLibraryId: 'd0b1b7f3-0ada-4709-8a29-d8a296f6515f' },
   body: z.object({
     destinationLibraryId: z.uuid(),
     destinationPath: z.string().trim().min(1).max(1000).optional(),

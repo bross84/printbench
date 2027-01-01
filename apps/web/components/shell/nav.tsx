@@ -18,12 +18,14 @@ import {
   Printer,
   Search,
   Settings,
+  ShoppingBag,
   Stethoscope,
   Tags,
   Trash2,
   Upload,
   Users,
   Webhook,
+  Wrench,
 } from 'lucide-react'
 import type { Route } from 'next'
 import type { Action } from '@pb/core/policy'
@@ -71,6 +73,8 @@ const ICONS = {
   backup: DatabaseBackup,
   key: KeyRound,
   webhook: Webhook,
+  maintenance: Wrench,
+  shop: ShoppingBag,
 }
 
 export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
@@ -114,12 +118,26 @@ export const NAV_SECTIONS: { title?: string; items: NavItem[] }[] = [
       { href: '/admin/storage', label: 'Storage', icon: 'cloud', requires: 'library:manage' },
       { href: '/admin/printers', label: 'Printers', icon: 'printer', requires: 'printer:manage' },
       {
+        href: '/maintenance',
+        label: 'Maintenance',
+        icon: 'maintenance',
+        requires: 'maintenance:log',
+        countLabel: 'tasks due',
+      },
+      {
         href: '/admin/health',
         label: 'Diagnostics',
         icon: 'health',
         requires: 'library:manage',
       },
       { href: '/admin/people', label: 'People', icon: 'people', requires: 'request:manage' },
+      {
+        href: '/admin/shopify',
+        label: 'Shopify orders',
+        icon: 'shop',
+        requires: 'shopify:manage',
+        countLabel: 'to review',
+      },
       { href: '/admin/users', label: 'Users', icon: 'users', requires: 'user:manage' },
       { href: '/admin/api', label: 'API', icon: 'key', requires: 'token:manage' },
       { href: '/admin/webhooks', label: 'Webhooks', icon: 'webhook', requires: 'webhook:manage' },
