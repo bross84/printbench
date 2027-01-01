@@ -61,7 +61,7 @@ export async function modelPreviewStatuses(
     ${
       cadIds.length
         ? sql`UNION ALL
-      SELECT 'cad_' || cf.id::text, NULL::uuid,
+      SELECT 'cad_' || cf.id::text, NULL::uuid, NULL::uuid,
         CASE WHEN cf.thumb_state='ok' THEN cf.id END,cf.thumb_key,
         cf.thumb_state='pending' AND cf.extension IN ${CAD_THUMBNAIL_EXTENSIONS}
       FROM model_files cf JOIN models cm ON cm.id=cf.model_id
