@@ -69,30 +69,60 @@ Use `ghcr.io/bross84/printbench:custom` to follow the latest successful build or
 
 ## Updating from upstream
 
-Upstream v0.20.0 is incorporated. New upstream migrations 0040–0048 are numbered 0041–0049 in this fork, preserving the existing CAD migration and all original migration timestamps.
+Use the separate source checkout, not the live Docker Compose directory. Git remembers each
+upstream merge, so a subsequent release adds only commits which are not already in this fork.
 
-Back up PostgreSQL before upgrading. This fork keeps migration 0035 for CAD links. Upstream v0.16.0 migrations 0035–0039 run here as 0036–0040 with their original SQL and timestamps. Use the fork image for upgrades from this fork. A database already running stock v0.16.0 needs a separate CAD migration because its migration history is newer.
+### One-command upgrade preparation
 
-In a clone of this fork, `origin` points to `bross84/printbench` and local `main` tracks `origin/main`. Git remotes are local to each clone. Check `git remote -v` and add the original project once if `upstream` is missing.
-
-```bash
-git remote add upstream https://github.com/PrintBench/printbench.git
-```
-
-Start with a clean working tree. Fetch the original project and review incoming commits before merging.
+The tool requires Git, Node.js 22 or newer, and an authenticated GitHub CLI (`gh auth login`).
+It operates on a clean clone of `bross84/printbench` with its original repository as `upstream`.
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git fetch upstream main
-git log --oneline main..upstream/main
+./sync-upstream.sh
 ```
 
-If the log is empty, the fork already includes those commits. Otherwise, create a working branch for the update.
+This finds the latest stable upstream GitHub release, fetches the tag and customized `origin/main`,
+validates migration history, and creates a `chore/sync-upstream-vX-Y-Z` working branch. It never
+force-pushes, modifies the production database, or merges a pull request. If the merge has no
+remaining conflicts, it updates the README's upstream version, commits the merge, pushes the
+branch to this fork, and opens a pull request for GitHub CI.
+
+Use `./sync-upstream.sh --dry-run` to check availability and the migration plan without
+creating a branch or PR. A dry run fetches refs and adds the standard upstream remote if it is
+missing. Use `./sync-upstream.sh v0.21.0` to select a particular stable release.
+
+The migration tool preserves all existing fork SQL, timestamps and filenames. The extra
+`0035` CAD migration means upstream migrations after it are shifted by one in this fork
+(for example upstream `0040–0048` are fork `0041–0049`). New upstream SQL is appended
+unchanged and each new schema snapshot includes the existing CAD links table. If historical
+SQL or metadata changes, a new timestamp is not later than the fork history, or a snapshot
+has an unfamiliar schema difference, the tool stops for manual review rather than guessing.
+
+### Review and deploy
+
+If Git reports application or documentation conflicts, the tool leaves the merge in progress
+on the working branch, with a list of unresolved paths. Resolve and stage those files, then
+run `./sync-upstream.sh --resume`. If migration validation stops, do not bypass it; resolve
+the migration history and schema deliberately with a maintainer. The tool will not overwrite
+an existing upgrade branch. If publishing the committed branch or creating its PR fails,
+`--resume` safely retries that operation.
+
+Wait for all checks on the PR, including browser, integration and Docker checks. If the
+test-policy guard flags intentional upstream test-rule changes, follow the maintainer review
+process in [Testing policy](testing.md); the script never applies an approval label.
+
+Merge using a **merge commit**, not squash or rebase, to retain upstream ancestry. Wait for
+the custom image build for the merged commit to succeed. The next sync will fast-forward the
+local `main` from the fork and start a new branch.
+
+Before deploying, back up PostgreSQL and the data volume. From the production Compose
+directory, pull the new fork image and update web and worker together:
 
 ```bash
-git switch -c chore/sync-upstream
-git merge upstream/main
+docker compose pull web worker nginx
+docker compose up -d --wait
 ```
 
-Resolve conflicts while preserving the fork's changes. Check database migrations, run the [contributor checks](../CONTRIBUTING.md), then push the working branch to `origin`. Set the PR base to **bross84/printbench â†’ main**. Merging that PR publishes a new custom image when the build succeeds.
+Migrations are forward-only. To roll back across migrations, restore the pre-upgrade
+database backup and redeploy the corresponding old fork image. Do not switch to a stock
+upstream image: it lacks the fork's CAD migration and other custom features.
