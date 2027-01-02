@@ -351,6 +351,27 @@
       "when": 1798572865439,
       "tag": "0049_public_giant_man",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798811681565,
+      "tag": "0050_hard_tag",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798817088378,
+      "tag": "0051_sudden_shadowcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798835139098,
+      "tag": "0052_loving_microbe",
+      "breakpoints": true
     }
   ]
 }

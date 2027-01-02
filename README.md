@@ -6,7 +6,7 @@
 
 ## What changed in this fork
 
-[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.20.0](https://github.com/PrintBench/printbench/releases/tag/v0.20.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
+[bross84/printbench](https://github.com/bross84/printbench/tree/main) builds on [PrintBench v0.21.0](https://github.com/PrintBench/printbench/releases/tag/v0.21.0). The default branch, `main`, includes the changes below. See [Updating from upstream](docs/custom-features.md#updating-from-upstream) for how to bring in future PrintBench changes.
 
 - **[Live scan status](docs/custom-features.md#live-scan-status).** Follow scans in Manage → Libraries without refreshing. Each library shows scan counts, duration, errors and remaining previews.
 - **[CAD library](docs/custom-features.md#cad-and-printable-models).** Browse CAD sources separately from printable models and filter projects by file extension. Mixed projects appear in both sections. Link a STEP file to one or more STL or 3MF exports across libraries and follow the link in either direction.
