@@ -65,6 +65,10 @@ export const AUDIT_ACTIONS = {
   'collection.updated': 'Renamed a collection',
   'collection.deleted': 'Deleted a collection',
 
+  'project.created': 'Created a project',
+  'project.updated': 'Changed a project',
+  'project.deleted': 'Deleted a project',
+
   'note.created': 'Wrote a note on a model',
   'note.updated': 'Edited a note on a model',
   'note.deleted': 'Deleted a note on a model',
@@ -106,6 +110,8 @@ export const AUDIT_ACTIONS = {
   'printer.maintenance_changed': 'Changed which maintenance a printer needs',
   'printer.monitoring_connected': 'Connected Bambu Cloud',
   'printer.monitoring_disconnected': 'Disconnected Bambu Cloud',
+  'printer.agent_invited': 'Created a PrintBench Agent pairing command',
+  'printer.agent_removed': 'Removed a PrintBench Agent pairing',
   'printer.camera_connected': 'Connected Blink cameras',
   'printer.camera_disconnected': 'Disconnected Blink cameras',
 
@@ -151,6 +157,7 @@ export const AUDIT_CATEGORIES = {
   creator: 'Creators',
   tag: 'Tags',
   collection: 'Collections',
+  project: 'Projects',
   print: 'Prints',
   request: 'Print queue',
   printer: 'Printers',

@@ -83,6 +83,18 @@ export function SpoolDetails({
             <dt className="text-[var(--color-ink-muted)]">Low stock at</dt>
             <dd>{spool.lowStockG} g</dd>
           </div>
+          {spool.code && (
+            <div>
+              <dt className="text-[var(--color-ink-muted)]">Spool code</dt>
+              <dd className="font-mono">{spool.code}</dd>
+            </div>
+          )}
+          {spool.barcode && (
+            <div>
+              <dt className="text-[var(--color-ink-muted)]">Barcode</dt>
+              <dd className="break-all font-mono">{spool.barcode}</dd>
+            </div>
+          )}
         </dl>
         {spool.filament.catalogVariantUuid && (
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-[var(--color-ink-muted)]">
@@ -117,6 +129,9 @@ export function SpoolDetails({
             onClick={() => setMode('duplicate')}
           >
             Duplicate spool
+          </Button>
+          <Button variant="secondary" asChild>
+            <Link href={`/filaments/labels?spool=${spool.id}`}>Print label</Link>
           </Button>
           <Button variant="secondary" onClick={() => setMode('filament')}>
             Edit filament details

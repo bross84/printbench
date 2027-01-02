@@ -57,6 +57,7 @@ export * from './services/library-service'
 export * from './services/move-service'
 export * from './services/combine-service'
 export * from './services/remix-service'
+export * from './services/project-service'
 export * from './services/invite-service'
 export * from './services/list-service'
 export * from './services/upload-service'
@@ -88,6 +89,8 @@ export * from './import/makerworld-auth-service'
 
 export * from './services/filament-service'
 export * from './services/filament-catalog-service'
+export * from './services/filament-lookup'
+export * from './services/spool-labels'
 
 export * from './services/filament-backup'
 

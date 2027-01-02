@@ -1,4 +1,5 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm'
+import { randomInt } from 'node:crypto'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { schema, type Database } from '@pb/db'
 import { emitEvent } from '../webhooks/emit'
 import type { FilamentSnapshot } from '@pb/db'
@@ -6,6 +7,11 @@ import {
   combineUsage,
   FilamentValidationError,
   materialLabel,
+  normaliseBarcode,
+  scannedSpoolCode,
+  SPOOL_CODE_ALPHABET,
+  SPOOL_CODE_LENGTH,
+  spoolCodeCheck,
   weight,
   type FilamentInput,
   type FilamentOnHand,
@@ -33,6 +39,8 @@ export interface Spool {
   notes: string | null
   lowStockG: number
   catalogSizeUuid: string | null
+  code: string | null
+  barcode: string | null
   archived: boolean
   spoolArchived: boolean
 }
@@ -180,6 +188,8 @@ export async function listSpools(db: FilamentDb): Promise<Spool[]> {
     notes: row.notes,
     lowStockG: Number(row.lowStockG),
     catalogSizeUuid: row.catalogSizeUuid,
+    code: row.code,
+    barcode: row.barcode,
     spoolArchived: row.archivedAt != null,
     archived: row.archivedAt != null || byId.get(row.filamentId)!.archived,
   }))
@@ -220,8 +230,77 @@ export async function countEmptySpools(db: FilamentDb): Promise<number> {
   `)
   return result.rows[0]!.count
 }
+/** A new code for a label. Random, so that sheets of unused labels need no record of their own. */
+export function newSpoolCode(): string {
+  const body = Array.from(
+    { length: SPOOL_CODE_LENGTH - 1 },
+    () => SPOOL_CODE_ALPHABET[randomInt(SPOOL_CODE_ALPHABET.length)],
+  ).join('')
+  return body + spoolCodeCheck(body)
+}
+/** Codes for a sheet of labels to stick on rolls later, none of them on a spool. */
+export async function blankSpoolCodes(db: FilamentDb, count: number): Promise<string[]> {
+  if (!Number.isInteger(count) || count < 1 || count > LABEL_LIMIT)
+    throw new FilamentValidationError(`Choose from 1 to ${LABEL_LIMIT} labels.`)
+  const codes = new Set<string>()
+  while (codes.size < count) {
+    while (codes.size < count) codes.add(newSpoolCode())
+    const taken = await db
+      .select({ code: schema.filamentSpools.code })
+      .from(schema.filamentSpools)
+      .where(inArray(schema.filamentSpools.code, [...codes]))
+    for (const { code } of taken) codes.delete(code!)
+  }
+  return [...codes]
+}
+/**
+ * The codes to print for these spools. Spools added before labels existed have
+ * none until now. One that already has a code keeps it, as it may be stuck on.
+ */
+export async function spoolLabelCodes(
+  db: FilamentDb,
+  ids: string[],
+): Promise<Record<string, string>> {
+  if (ids.length > LABEL_LIMIT)
+    throw new FilamentValidationError(`Choose up to ${LABEL_LIMIT} spools at a time.`)
+  if (ids.length === 0) return {}
+  const read = () =>
+    db
+      .select({ id: schema.filamentSpools.id, code: schema.filamentSpools.code })
+      .from(schema.filamentSpools)
+      .where(inArray(schema.filamentSpools.id, ids))
+  const missing = (await read()).filter((spool) => !spool.code)
+  if (missing.length) {
+    const codes = await blankSpoolCodes(db, missing.length)
+    for (const [i, { id }] of missing.entries())
+      // Only where there is still none, in case someone else is printing it too.
+      await db
+        .update(schema.filamentSpools)
+        .set({ code: codes[i]!, updatedAt: new Date() })
+        .where(and(eq(schema.filamentSpools.id, id), isNull(schema.filamentSpools.code)))
+  }
+  return Object.fromEntries((await read()).map(({ id, code }) => [id, code!]))
+}
+export const LABEL_LIMIT = 500
+const LABEL_TAKEN = 'That label is already on another spool.'
+/** Both are left out of the update when not mentioned, so a form without them clears neither. */
+function spoolCodes(input: SpoolInput): { code?: string | null; barcode?: string | null } {
+  const values: { code?: string | null; barcode?: string | null } = {}
+  if (input.code !== undefined) {
+    values.code = input.code?.trim() ? scannedSpoolCode(input.code) : null
+    if (input.code?.trim() && !values.code)
+      throw new FilamentValidationError('That is not a PrintBench label code. Check it again.')
+  }
+  if (input.barcode !== undefined) {
+    values.barcode = input.barcode?.trim() ? normaliseBarcode(input.barcode) : null
+    if (input.barcode?.trim() && !values.barcode)
+      throw new FilamentValidationError('That barcode cannot be saved. Check it, or leave it out.')
+  }
+  return values
+}
 function spoolValues(input: SpoolInput) {
   return {
+    ...spoolCodes(input),
     label: text(input.label),
     nominalWeightG: String(weight(input.nominalWeightG ?? 1000, 'Nominal weight', true)),
     emptyWeightG:
@@ -250,30 +329,63 @@ export async function createSpool(
       .for('update')
     if (!filament || filament.archivedAt)
       throw new FilamentValidationError('Choose an active filament.')
-    const [spool] = await tx
-      .insert(schema.filamentSpools)
-      .values({ ...spoolValues(input), filamentId })
-      .returning({ id: schema.filamentSpools.id })
+    const values = spoolValues(input)
+    let spool: { id: string } | undefined
+    // A made-up code that is taken is replaced; one read off a label is refused.
+    for (let attempt = 0; !spool && attempt < 5; attempt++) {
+      ;[spool] = await tx
+        .insert(schema.filamentSpools)
+        .values({ ...values, code: values.code ?? newSpoolCode(), filamentId })
+        .onConflictDoNothing({ target: schema.filamentSpools.code })
+        .returning({ id: schema.filamentSpools.id })
+      if (!spool && values.code) throw new FilamentValidationError(LABEL_TAKEN)
+    }
+    if (!spool) throw new Error('Could not find a free spool code.')
     await tx.insert(schema.filamentStockChanges).values({
-      spoolId: spool!.id,
+      spoolId: spool.id,
       amountG: String(weight(input.remainingG ?? input.nominalWeightG ?? 1000, 'Starting weight')),
       kind: 'opening',
       reason: 'Starting filament weight',
       actorId,
     })
-    await spoolStockChanged(tx, spool!.id, 0)
-    return spool!.id
+    await spoolStockChanged(tx, spool.id, 0)
+    return spool.id
+  })
+}
+/** Puts a printed label on a spool. The code it had before stops working. */
+export async function attachSpoolLabel(db: Database, id: string, label: string) {
+  const { code } = spoolCodes({ code: label })
+  if (!code) throw new FilamentValidationError('Choose a label.')
+  await refuseTakenLabel(async () => {
+    const updated = await db
+      .update(schema.filamentSpools)
+      .set({ code, updatedAt: new Date() })
+      .where(eq(schema.filamentSpools.id, id))
+      .returning({ id: schema.filamentSpools.id })
+    if (updated.length === 0) throw new FilamentValidationError('Choose a spool.')
   })
 }
 export async function editSpool(db: Database, id: string, input: SpoolInput) {
-  await db.transaction(async (tx) => {
-    await lockSpools(tx, [id])
-    await tx
-      .update(schema.filamentSpools)
-      .set({ ...spoolValues(input), updatedAt: new Date() })
-      .where(eq(schema.filamentSpools.id, id))
-    await spoolStockChanged(tx, id, 0)
-  })
+  await refuseTakenLabel(() =>
+    db.transaction(async (tx) => {
+      await lockSpools(tx, [id])
+      await tx
+        .update(schema.filamentSpools)
+        .set({ ...spoolValues(input), updatedAt: new Date() })
+        .where(eq(schema.filamentSpools.id, id))
+      await spoolStockChanged(tx, id, 0)
+    }),
+  )
+}
+async function refuseTakenLabel(save: () => Promise<unknown>) {
+  try {
+    await save()
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string; constraint?: string } }).cause
+    if (cause?.code === '23505' && cause.constraint === 'filament_spools_code_idx')
+      throw new FilamentValidationError(LABEL_TAKEN)
+    throw error
+  }
 }
 export async function archiveSpool(db: Database, id: string, archived: boolean) {
   await db.transaction(async (tx) => {
